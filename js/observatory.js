@@ -532,34 +532,42 @@ export class ObservatoryRenderer {
   }
 
   _drawBalconies(ctx, w, h, lightPower) {
-    const deckY = h * 0.56;
-    const railY = deckY - h * 0.065;
-    const edgeColor = `rgba(218, 174, 102, ${lerp(0.35, 0.78, lightPower)})`;
+    const edgeColor = `rgba(218, 174, 102, ${lerp(0.35, 0.8, lightPower)})`;
 
-    const drawSideBalcony = (isLeft) => {
+    // Grand upper observatory dome ribs
+    ctx.save();
+    ctx.strokeStyle = `rgba(218, 174, 102, ${lerp(0.18, 0.38, lightPower)})`;
+    ctx.lineWidth = 2;
+    for (const frac of [0.22, 0.36, 0.5, 0.64, 0.78]) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, -h * 0.04);
+      ctx.quadraticCurveTo(w * frac, h * 0.08, w * frac, h * 0.24);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const drawSideBalcony = (isLeft, deckY, widthFrac) => {
+      const railY = deckY - h * 0.055;
       const outerX = isLeft ? 0 : w;
-      const innerX = isLeft ? w * 0.25 : w * 0.75;
+      const innerX = isLeft ? w * widthFrac : w * (1 - widthFrac);
       const step = isLeft ? 1 : -1;
 
-      // Balcony deck
       ctx.fillStyle = '#191d2e';
-      ctx.fillRect(Math.min(outerX, innerX), deckY, Math.abs(innerX - outerX), 14);
+      ctx.fillRect(Math.min(outerX, innerX), deckY, Math.abs(innerX - outerX), 12);
       ctx.fillStyle = edgeColor;
       ctx.fillRect(Math.min(outerX, innerX), deckY, Math.abs(innerX - outerX), 2);
 
-      // Top handrail
       ctx.strokeStyle = edgeColor;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(outerX, railY);
       ctx.lineTo(innerX, railY);
       ctx.stroke();
 
-      // Balusters
       ctx.strokeStyle = 'rgba(200, 165, 110, 0.42)';
-      ctx.lineWidth = 1.5;
-      for (let i = 1; i <= 7; i++) {
-        const bx = outerX + step * (w * 0.25) * (i / 7);
+      ctx.lineWidth = 1.4;
+      for (let i = 1; i <= 6; i++) {
+        const bx = outerX + step * (w * widthFrac) * (i / 6);
         ctx.beginPath();
         ctx.moveTo(bx, railY);
         ctx.lineTo(bx, deckY);
@@ -567,8 +575,11 @@ export class ObservatoryRenderer {
       }
     };
 
-    drawSideBalcony(true);
-    drawSideBalcony(false);
+    // Multi-tier balconies: upper gallery + lower mezzanine
+    drawSideBalcony(true, h * 0.38, 0.17);
+    drawSideBalcony(false, h * 0.38, 0.17);
+    drawSideBalcony(true, h * 0.56, 0.25);
+    drawSideBalcony(false, h * 0.56, 0.25);
   }
 
   _drawSideWindows(ctx, w, h, lightPower) {
@@ -613,44 +624,56 @@ export class ObservatoryRenderer {
   }
 
   _drawAperturePlatform(ctx, w, h, lightPower, t) {
-    const ax = w * 0.42;
     const baseY = h * 0.69;
     const pedestalTopY = h * 0.37 + clamp(Math.min(w, h) / 720, 0.55, 1.35) * 52;
-    const platW = clamp(w * 0.14, 96, 175);
+    const xFracs = [0.36, 0.44, 0.52];
+    const leftX = w * xFracs[0];
+    const rightX = w * xFracs[2];
+    const platW = rightX - leftX + 96;
+    const centerX = (leftX + rightX) / 2;
 
     ctx.save();
-    // Raised stone/brass platform on the observatory floor
+    // Shared raised stone/brass platform connecting all three aperture locations
     ctx.fillStyle = '#181c2c';
-    ctx.fillRect(ax - platW / 2, baseY - 12, platW, 18);
+    ctx.fillRect(centerX - platW / 2, baseY - 12, platW, 18);
     ctx.fillStyle = `rgba(222, 178, 108, ${lerp(0.4, 0.85, lightPower)})`;
-    ctx.fillRect(ax - platW / 2, baseY - 12, platW, 3);
+    ctx.fillRect(centerX - platW / 2, baseY - 12, platW, 3);
 
     // Lower step
     ctx.fillStyle = '#121524';
-    ctx.fillRect(ax - platW * 0.64, baseY + 6, platW * 1.28, 10);
+    ctx.fillRect(centerX - platW * 0.56, baseY + 6, platW * 1.12, 10);
 
-    // Brass pedestal column rising to the aperture location
-    const colW = 14;
-    const colGrad = ctx.createLinearGradient(ax - colW / 2, 0, ax + colW / 2, 0);
-    colGrad.addColorStop(0, '#4f381b');
-    colGrad.addColorStop(0.5, '#d9ad62');
-    colGrad.addColorStop(1, '#3d2a12');
-    ctx.fillStyle = colGrad;
-    ctx.fillRect(ax - colW / 2, pedestalTopY, colW, baseY - 12 - pedestalTopY);
-
-    // Glowing azimuth mount ring marking the aperture location
-    const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
-    ctx.strokeStyle = `rgba(255, 206, 118, ${lerp(0.35, 0.85, lightPower) * pulse})`;
-    ctx.lineWidth = 2;
+    // Connected brass floor conduit rail linking A1 -> A2 -> A3
+    ctx.strokeStyle = `rgba(255, 206, 118, ${lerp(0.45, 0.88, lightPower)})`;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(ax, baseY - 12, platW * 0.36, 7, 0, 0, Math.PI * 2);
+    ctx.moveTo(leftX, baseY - 6);
+    ctx.lineTo(rightX, baseY - 6);
     ctx.stroke();
 
-    // Small brass plaque label
-    ctx.fillStyle = `rgba(255, 224, 150, ${lerp(0.55, 0.9, lightPower)})`;
-    ctx.font = '600 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('APERTURE MOUNT', ax, baseY + 28);
+    // Individual pedestal columns & glowing mount rings for A1, A2, A3
+    const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
+    xFracs.forEach((xf, i) => {
+      const ax = w * xf;
+      const colW = 10;
+      const colGrad = ctx.createLinearGradient(ax - colW / 2, 0, ax + colW / 2, 0);
+      colGrad.addColorStop(0, '#4f381b');
+      colGrad.addColorStop(0.5, '#d9ad62');
+      colGrad.addColorStop(1, '#3d2a12');
+      ctx.fillStyle = colGrad;
+      ctx.fillRect(ax - colW / 2, pedestalTopY, colW, baseY - 12 - pedestalTopY);
+
+      ctx.strokeStyle = `rgba(255, 206, 118, ${lerp(0.35, 0.85, lightPower) * pulse})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(ax, baseY - 12, 22, 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(255, 224, 150, ${lerp(0.6, 0.95, lightPower)})`;
+      ctx.font = '700 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`A${i + 1}`, ax, baseY + 26);
+    });
     ctx.restore();
   }
 
