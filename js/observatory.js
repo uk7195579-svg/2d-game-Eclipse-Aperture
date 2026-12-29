@@ -32,11 +32,13 @@ export class ObservatoryRenderer {
   render(ctx, width, height, state) {
     const t = state.elapsed || 0;
     const aperture = clamp(state.aperture, 0, 1); // 0 = dim/eclipsed, 1 = bright solar light
+    const angle = state.apertureAngle || 0;
+    const focus = clamp(state.focus ?? 0.5, 0, 1);
     const lightPower = lerp(0.28, 1.0, aperture);
 
     this._drawSky(ctx, width, height, lightPower, t);
     this._drawMountains(ctx, width, height, lightPower);
-    this._drawCelestialSystem(ctx, width, height, aperture, lightPower, t);
+    this._drawCelestialSystem(ctx, width, height, aperture, lightPower, t, angle, focus);
 
     // Interior framing
     this._drawFloor(ctx, width, height, lightPower);
@@ -88,7 +90,7 @@ export class ObservatoryRenderer {
     ctx.fill();
   }
 
-  _drawCelestialSystem(ctx, w, h, aperture, lightPower, t) {
+  _drawCelestialSystem(ctx, w, h, aperture, lightPower, t, angle = 0, focus = 0.5) {
     // Positioned horizontally inside the arched panoramic window
     const cy = h * 0.37;
     const scale = clamp(Math.min(w, h) / 720, 0.55, 1.35);
@@ -107,19 +109,24 @@ export class ObservatoryRenderer {
     const earthX = w * 0.69;
     const earthR = 32 * scale;
 
-    // 1. Light beam from Sun through the Aperture toward Moon & Earth
+    // 1. Light beam from Sun through the rotated Aperture toward Moon & Earth
+    const beamDist = earthX + earthR * 1.4 - apertureX;
+    const beamSpread = lerp(2.2, 0.55, focus);
+    const beamEndY = cy + Math.tan(angle) * beamDist;
+    const beamEndHalf = slitHalf * beamSpread;
+
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const beamGrad = ctx.createLinearGradient(sunX, cy, earthX + earthR, cy);
-    beamGrad.addColorStop(0, `rgba(255, 224, 140, ${lerp(0.18, 0.48, lightPower)})`);
+    const beamGrad = ctx.createLinearGradient(sunX, cy, earthX + earthR, beamEndY);
+    beamGrad.addColorStop(0, `rgba(255, 224, 140, ${lerp(0.18, 0.48, lightPower) * lerp(0.85, 1.2, focus)})`);
     beamGrad.addColorStop(0.5, `rgba(255, 192, 95, ${lerp(0.1, 0.3, lightPower)})`);
     beamGrad.addColorStop(1, 'rgba(255, 165, 65, 0)');
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(sunX, cy - sunR * 0.85);
     ctx.lineTo(apertureX, cy - slitHalf);
-    ctx.lineTo(earthX + earthR * 1.4, cy - slitHalf * 1.9);
-    ctx.lineTo(earthX + earthR * 1.4, cy + slitHalf * 1.9);
+    ctx.lineTo(earthX + earthR * 1.4, beamEndY - beamEndHalf);
+    ctx.lineTo(earthX + earthR * 1.4, beamEndY + beamEndHalf);
     ctx.lineTo(apertureX, cy + slitHalf);
     ctx.lineTo(sunX, cy + sunR * 0.85);
     ctx.closePath();
@@ -168,22 +175,24 @@ export class ObservatoryRenderer {
     ctx.fill();
     ctx.restore();
 
-    // 4. Aperture Object (brass upper & lower blades framing the light slit)
+    // 4. Aperture Object (rotatable brass upper & lower blades framing the light slit)
     ctx.save();
+    ctx.translate(apertureX, cy);
+    ctx.rotate(angle);
     const bladeW = 10 * scale;
     const drawBlade = (yStart, yEnd) => {
-      const grad = ctx.createLinearGradient(apertureX - bladeW / 2, 0, apertureX + bladeW / 2, 0);
+      const grad = ctx.createLinearGradient(-bladeW / 2, 0, bladeW / 2, 0);
       grad.addColorStop(0, '#5e4320');
       grad.addColorStop(0.5, '#e8bc70');
       grad.addColorStop(1, '#4a3316');
       ctx.fillStyle = grad;
-      ctx.fillRect(apertureX - bladeW / 2, yStart, bladeW, yEnd - yStart);
+      ctx.fillRect(-bladeW / 2, yStart, bladeW, yEnd - yStart);
       ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
       ctx.lineWidth = 1.2;
-      ctx.strokeRect(apertureX - bladeW / 2, yStart, bladeW, yEnd - yStart);
+      ctx.strokeRect(-bladeW / 2, yStart, bladeW, yEnd - yStart);
     };
-    drawBlade(cy - apertureHalfHeight, cy - slitHalf);
-    drawBlade(cy + slitHalf, cy + apertureHalfHeight);
+    drawBlade(-apertureHalfHeight, -slitHalf);
+    drawBlade(slitHalf, apertureHalfHeight);
     ctx.restore();
 
     // 5. Moon (lit side facing Sun, dark side facing Earth)
