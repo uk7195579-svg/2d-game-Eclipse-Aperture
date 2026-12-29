@@ -38,7 +38,9 @@ export class ObservatoryRenderer {
       { id: 1, xFrac: 0.39, angle, opening: aperture, focus },
     ];
     const activeIndex = state.activeApertureIndex ?? 0;
-    const lightPower = lerp(0.28, 1.0, aperture);
+    const sunFade = clamp(state.sunFade ?? 1, 0.18, 1);
+    const pulseFade = 0.88 + 0.12 * Math.sin(t * 0.9);
+    const lightPower = lerp(0.22, 1.0, aperture) * sunFade * pulseFade;
 
     this._drawSky(ctx, width, height, lightPower, t);
     this._drawMountains(ctx, width, height, lightPower);
@@ -56,6 +58,7 @@ export class ObservatoryRenderer {
     this._drawTelescope(ctx, width, height);
     this._drawAstrolabe(ctx, width, height, t, lightPower);
     this._drawDustMotes(ctx, width, height, lightPower, t);
+    this._drawShadowSweep(ctx, width, height, t, sunFade);
     this._drawVignette(ctx, width, height);
   }
 
@@ -866,6 +869,19 @@ export class ObservatoryRenderer {
       ctx.arc(mx * w, my * h, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  _drawShadowSweep(ctx, w, h, t, sunFade) {
+    // Continuously changing solar shadow zone sweeping across the observatory
+    const sweepX = w * (0.2 + 0.6 * ((Math.sin(t * 0.38) + 1) / 2));
+    const zoneW = w * 0.28;
+    const grad = ctx.createLinearGradient(sweepX - zoneW, 0, sweepX + zoneW, 0);
+    const alpha = lerp(0.42, 0.14, sunFade);
+    grad.addColorStop(0, 'rgba(3, 5, 14, 0)');
+    grad.addColorStop(0.5, `rgba(3, 5, 14, ${alpha})`);
+    grad.addColorStop(1, 'rgba(3, 5, 14, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
   }
 
   _drawVignette(ctx, w, h) {

@@ -396,6 +396,9 @@ function animate(timestamp) {
     apertureSlider.value = active.opening.toFixed(2);
   }
 
+  const activeCfg = LEVELS[state.level] || LEVELS[1];
+  state.sunFade = clamp(state.timeLeft / activeCfg.duration, 0, 1);
+
   canvasManager.clear(CONFIG.background.color);
   observatoryRenderer.render(canvasManager.ctx, canvasManager.width, canvasManager.height, state);
 
