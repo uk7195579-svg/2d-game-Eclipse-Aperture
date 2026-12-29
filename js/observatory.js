@@ -79,6 +79,18 @@ export class ObservatoryRenderer {
       ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Cosmic nebula & soft aurora glow in the upper observatory sky
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const nebX = w * (0.35 + 0.3 * ((Math.sin(t * 0.18) + 1) / 2));
+    const nebula = ctx.createRadialGradient(nebX, h * 0.22, 10, nebX, h * 0.22, w * 0.42);
+    nebula.addColorStop(0, `rgba(110, 82, 210, ${lerp(0.24, 0.08, lightPower)})`);
+    nebula.addColorStop(0.5, `rgba(45, 165, 210, ${lerp(0.14, 0.05, lightPower)})`);
+    nebula.addColorStop(1, 'rgba(20, 30, 60, 0)');
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, w, h * 0.72);
+    ctx.restore();
   }
 
   _drawMountains(ctx, w, h, lightPower) {
@@ -200,6 +212,20 @@ export class ObservatoryRenderer {
     ctx.beginPath();
     ctx.arc(sunX, cy, sunR, 0, Math.PI * 2);
     ctx.fill();
+
+    // Dynamic diamond-ring flare around the Sun's upper limb
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const flareA = (0.35 + 0.25 * Math.sin(t * 2.2)) * lightPower;
+    const flare = ctx.createRadialGradient(sunX + sunR * 0.72, cy - sunR * 0.45, 1, sunX + sunR * 0.72, cy - sunR * 0.45, sunR * 1.4);
+    flare.addColorStop(0, `rgba(255, 252, 230, ${flareA})`);
+    flare.addColorStop(0.35, `rgba(255, 195, 110, ${flareA * 0.45})`);
+    flare.addColorStop(1, 'rgba(255, 140, 45, 0)');
+    ctx.fillStyle = flare;
+    ctx.beginPath();
+    ctx.arc(sunX + sunR * 0.72, cy - sunR * 0.45, sunR * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     // 3. Synchronized Umbra & Penumbra mechanics requiring all apertures to align
     const beamYAtMoon = lastBeamY + Math.tan(angle) * (moonX - apertureX);
