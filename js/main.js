@@ -24,6 +24,7 @@ const overlayMessageEl = document.getElementById('overlay-message');
 const restartMissionBtn = document.getElementById('restart-mission-btn');
 const selectA1Btn = document.getElementById('select-a1');
 const selectA2Btn = document.getElementById('select-a2');
+const selectA3Btn = document.getElementById('select-a3');
 
 const canvasManager = new CanvasManager(canvasEl);
 const observatoryRenderer = new ObservatoryRenderer(CONFIG);
@@ -33,8 +34,9 @@ const MISSION_DURATION = 30; // seconds
 
 function createDefaultApertures() {
   return [
-    { id: 1, xFrac: 0.39, angle: 0, opening: 0.45, focus: 0.55 },
-    { id: 2, xFrac: 0.49, angle: 0, opening: 0.55, focus: 0.65 },
+    { id: 1, xFrac: 0.36, angle: 0, opening: 0.48, focus: 0.55 },
+    { id: 2, xFrac: 0.44, angle: 0, opening: 0.55, focus: 0.62 },
+    { id: 3, xFrac: 0.52, angle: 0, opening: 0.60, focus: 0.70 },
   ];
 }
 
@@ -87,6 +89,7 @@ function updateControlsUI() {
   togglePlayBtn.textContent = state.isPlaying ? 'Pause' : 'Play';
   if (selectA1Btn) selectA1Btn.classList.toggle('is-active', state.activeApertureIndex === 0);
   if (selectA2Btn) selectA2Btn.classList.toggle('is-active', state.activeApertureIndex === 1);
+  if (selectA3Btn) selectA3Btn.classList.toggle('is-active', state.activeApertureIndex === 2);
 }
 
 function updateMissionUI(alignment = 0) {
@@ -198,6 +201,12 @@ function bindEvents() {
       updateControlsUI();
     });
   }
+  if (selectA3Btn) {
+    selectA3Btn.addEventListener('click', () => {
+      state.activeApertureIndex = 2;
+      updateControlsUI();
+    });
+  }
 
   apertureSlider.addEventListener('input', (event) => {
     const val = parseFloat(event.target.value);
@@ -269,6 +278,9 @@ function bindEvents() {
       updateControlsUI();
     } else if (key === '2') {
       state.activeApertureIndex = 1;
+      updateControlsUI();
+    } else if (key === '3') {
+      state.activeApertureIndex = 2;
       updateControlsUI();
     }
     keysPressed.add(key);
