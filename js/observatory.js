@@ -374,6 +374,42 @@ export class ObservatoryRenderer {
     ctx.fillStyle = spot;
     ctx.fillRect(earthX - earthR, cy - earthR, earthR * 2, earthR * 2);
     ctx.restore();
+
+    // 7. Multiple Silhouette Capture Targets on Earth with distinct alignment requirements & glow effects
+    const targets = [
+      { id: 'T1', dy: 0, req: 0.70, color: '100, 220, 255' },
+      { id: 'T2', dy: -earthR * 0.48, req: 0.80, color: '255, 195, 85' },
+      { id: 'T3', dy: earthR * 0.48, req: 0.88, color: '195, 130, 255' },
+    ];
+    for (const tgt of targets) {
+      const tx = earthX - earthR * 0.36;
+      const ty = cy + tgt.dy;
+      const dist = Math.abs(spotY - ty);
+      const locked = dist < earthR * 0.35 && alignment >= tgt.req;
+      const pulse = locked ? 0.75 + 0.25 * Math.sin(t * 6) : 0.45;
+
+      ctx.save();
+      if (locked) {
+        const glow = ctx.createRadialGradient(tx, ty, 2, tx, ty, 16 * scale);
+        glow.addColorStop(0, `rgba(${tgt.color}, 0.85)`);
+        glow.addColorStop(1, `rgba(${tgt.color}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 16 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = `rgba(${tgt.color}, ${pulse})`;
+      ctx.lineWidth = locked ? 2.2 : 1.2;
+      ctx.beginPath();
+      ctx.arc(tx, ty, (locked ? 9 : 7) * scale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(${tgt.color}, ${locked ? 1 : 0.72})`;
+      ctx.font = '700 8px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${tgt.id} (${Math.round(tgt.req * 100)}%)`, earthX + earthR + 8, ty + 3);
+      ctx.restore();
+    }
   }
 
   _drawFloor(ctx, w, h, lightPower) {
