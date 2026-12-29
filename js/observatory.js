@@ -320,12 +320,18 @@ export class ObservatoryRenderer {
       drawBlade(apSlit, apertureHalfHeight);
       ctx.restore();
 
-      // Label above each aperture
+    // Label above each aperture + coordinated link status node
       ctx.save();
       ctx.fillStyle = isSelected ? '#ffe099' : 'rgba(200, 185, 155, 0.7)';
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`A${ap.id}`, ax, cy - apertureHalfHeight - 10);
+
+      const nodeSynced = i === list.length - 1 || Math.abs(ap.angle - list[i + 1].angle) < 0.16;
+      ctx.fillStyle = nodeSynced ? '#ffd97d' : '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(ax, cy, isSelected ? 4.2 : 3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
