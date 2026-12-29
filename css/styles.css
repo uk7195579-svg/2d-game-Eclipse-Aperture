@@ -390,3 +390,28 @@ body {
 .overlay.is-victory .overlay-card {
   animation: victoryPulse 1.4s ease-out 1;
 }
+
+/* Mobile & small viewport optimizations */
+@media (max-width: 720px) {
+  .mission-hud {
+    top: 72px;
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-width: 340px;
+    padding: 8px 12px;
+  }
+
+  .tutorial-card {
+    display: none;
+  }
+
+  .hud--multi {
+    bottom: 10px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .mini-ctrl input[type="range"] {
+    width: 48px;
+  }
+}

@@ -85,6 +85,14 @@ const LEVELS = {
     captureRate: 28,
     failOnAlert: true,
   },
+  5: {
+    label: 'MISSION 05 · COSMIC FINALE',
+    duration: 55,
+    minAlignment: 0.9,
+    minSharpness: 0.75,
+    captureRate: 25,
+    failOnAlert: true,
+  },
 };
 
 const state = {
@@ -178,25 +186,32 @@ function showMissionResult(result, reason = 'time') {
   if (!missionOverlayEl) return;
   missionOverlayEl.classList.remove('hidden', 'is-victory', 'is-failure');
   if (nextLevelBtn) {
-    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level < 4));
-    nextLevelBtn.textContent = state.level === 3 ? 'Start Final Level' : state.level === 2 ? 'Start Level 3' : 'Next Level';
+    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level < 5));
+    nextLevelBtn.textContent =
+      state.level === 4
+        ? 'Start Level 5'
+        : state.level === 3
+        ? 'Start Level 4'
+        : state.level === 2
+        ? 'Start Level 3'
+        : 'Next Level';
   }
   if (result === 'victory') {
     missionOverlayEl.classList.add('is-victory');
-    overlayBadgeEl.textContent = state.level === 4 ? 'GRAND FINALE COMPLETE' : `LEVEL ${state.level} COMPLETE`;
+    overlayBadgeEl.textContent = state.level === 5 ? 'ALL 5 LEVELS COMPLETE · CREDITS' : `LEVEL ${state.level} COMPLETE`;
     overlayTitleEl.textContent =
-      state.level === 4
-        ? 'Eclipse Aperture Champion!'
+      state.level === 5
+        ? 'Eclipse Aperture Master!'
+        : state.level === 4
+        ? 'Grand Eclipse Conquered!'
         : state.level === 3
         ? 'Triple Eclipse Solved!'
         : state.level === 2
         ? 'Observatory Mastered!'
         : 'Silhouette Captured!';
     overlayMessageEl.textContent =
-      state.level === 4
-        ? `You completed all 4 levels silently with ${state.timeLeft.toFixed(1)}s left!`
-        : state.level === 3
-        ? `You solved the triple-aperture shadow puzzle silently with ${state.timeLeft.toFixed(1)}s left!`
+      state.level === 5
+        ? `Final Time Left: ${state.timeLeft.toFixed(1)}s. Created with HTML5 Canvas, JavaScript ES Modules & CSS3. Thank you for playing Eclipse Aperture!`
         : `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
   } else {
     missionOverlayEl.classList.add('is-failure');
@@ -318,7 +333,7 @@ function bindEvents() {
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener('click', () => {
-      restartMission(Math.min(state.level + 1, 4));
+      restartMission(Math.min(state.level + 1, 5));
     });
   }
 
