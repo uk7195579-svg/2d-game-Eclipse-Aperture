@@ -197,11 +197,23 @@ export class ObservatoryRenderer {
     ctx.arc(sunX, cy, sunR, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Umbra & Penumbra shadow mechanics driven by light alignment & focus
-    const beamYAtMoon = cy + Math.tan(angle) * (moonX - apertureX);
-    const beamYAtEarth = cy + Math.tan(angle) * (earthX - apertureX);
+    // 3. Synchronized Umbra & Penumbra mechanics requiring all apertures to align
+    const beamYAtMoon = lastBeamY + Math.tan(angle) * (moonX - apertureX);
+    const beamYAtEarth = lastBeamY + Math.tan(angle) * (earthX - apertureX);
     const moonMiss = Math.abs(beamYAtMoon - moonY);
-    const alignment = clamp(1 - moonMiss / (moonR * 3.4), 0, 1);
+    const moonAlignment = clamp(1 - moonMiss / (moonR * 3.4), 0, 1);
+
+    // Measure how cleanly the ray chain stays synchronized through A1 -> A2 -> A3
+    let syncSum = 0;
+    for (let i = 0; i < list.length; i++) {
+      const ap = list[i];
+      const nextAngle = i < list.length - 1 ? list[i + 1].angle : ap.angle;
+      const angleDiff = Math.abs(ap.angle - nextAngle);
+      syncSum += clamp(1 - angleDiff / 0.55, 0, 1);
+    }
+    const chainSync = list.length ? syncSum / list.length : 1;
+
+    const alignment = clamp(moonAlignment * (0.35 + 0.65 * chainSync), 0, 1);
     const sharpness = clamp(alignment * (0.45 + 0.55 * focus), 0, 1);
     this.lastAlignment = alignment;
     this.lastSharpness = sharpness;
