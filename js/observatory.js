@@ -39,7 +39,7 @@ export class ObservatoryRenderer {
     ];
     const activeIndex = state.activeApertureIndex ?? 0;
     const sunFade = clamp(state.sunFade ?? 1, 0.18, 1);
-    const pulseFade = 0.88 + 0.12 * Math.sin(t * 0.9);
+    const pulseFade = 0.8 + 0.2 * Math.sin(t * 2.4);
     const lightPower = lerp(0.22, 1.0, aperture) * sunFade * pulseFade;
 
     this._drawSky(ctx, width, height, lightPower, t);
@@ -127,9 +127,9 @@ export class ObservatoryRenderer {
 
     const moonX = w * 0.58;
     // Continuous lunar motion + subtle secondary sweep requiring real-time aperture tracking
-    const moonY = cy + (Math.sin(t * 0.55) * 42 + Math.sin(t * 1.15) * 12) * scale;
+    const moonY = cy + (Math.sin(t * 0.75) * 44 + Math.sin(t * 1.95) * 16) * scale;
     const moonR = 16 * scale;
-    const penumbraDrift = Math.sin(t * 0.85) * 18 * scale;
+    const penumbraDrift = Math.sin(t * 1.85) * 24 * scale;
 
     const earthX = w * 0.70;
     const earthR = 32 * scale;
@@ -252,8 +252,9 @@ export class ObservatoryRenderer {
     const shadowSlope = Math.tan(angle);
     const dxToEarth = earthX - moonX;
     const shadowAtEarthY = moonY + shadowSlope * dxToEarth;
-    const umbraHalfEnd = lerp(moonR * 0.9, moonR * 0.42, sharpness);
-    const penumbraHalfEnd = lerp(moonR * 2.8, moonR * 1.45, sharpness);
+    const umbraPulse = 0.84 + 0.24 * Math.sin(t * 3.1);
+    const umbraHalfEnd = lerp(moonR * 0.9, moonR * 0.42, sharpness) * umbraPulse;
+    const penumbraHalfEnd = lerp(moonR * 2.8, moonR * 1.45, sharpness) * (0.9 + 0.18 * Math.cos(t * 2.3));
 
     ctx.save();
     // Penumbra (continuously sweeping soft outer shadow cone)
