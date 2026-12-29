@@ -77,6 +77,14 @@ const LEVELS = {
     captureRate: 32,
     failOnAlert: true,
   },
+  4: {
+    label: 'MISSION 04 · GRAND ECLIPSE',
+    duration: 50,
+    minAlignment: 0.88,
+    minSharpness: 0.72,
+    captureRate: 28,
+    failOnAlert: true,
+  },
 };
 
 const state = {
@@ -170,24 +178,24 @@ function showMissionResult(result, reason = 'time') {
   if (!missionOverlayEl) return;
   missionOverlayEl.classList.remove('hidden', 'is-victory', 'is-failure');
   if (nextLevelBtn) {
-    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level < 3));
-    if (state.level === 2) {
-      nextLevelBtn.textContent = 'Start Level 3';
-    } else {
-      nextLevelBtn.textContent = 'Next Level';
-    }
+    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level < 4));
+    nextLevelBtn.textContent = state.level === 3 ? 'Start Final Level' : state.level === 2 ? 'Start Level 3' : 'Next Level';
   }
   if (result === 'victory') {
     missionOverlayEl.classList.add('is-victory');
-    overlayBadgeEl.textContent = state.level === 3 ? 'ALL MISSIONS COMPLETE' : `LEVEL ${state.level} COMPLETE`;
+    overlayBadgeEl.textContent = state.level === 4 ? 'GRAND FINALE COMPLETE' : `LEVEL ${state.level} COMPLETE`;
     overlayTitleEl.textContent =
-      state.level === 3
-        ? 'Master of Eclipse Aperture!'
+      state.level === 4
+        ? 'Eclipse Aperture Champion!'
+        : state.level === 3
+        ? 'Triple Eclipse Solved!'
         : state.level === 2
         ? 'Observatory Mastered!'
         : 'Silhouette Captured!';
     overlayMessageEl.textContent =
-      state.level === 3
+      state.level === 4
+        ? `You completed all 4 levels silently with ${state.timeLeft.toFixed(1)}s left!`
+        : state.level === 3
         ? `You solved the triple-aperture shadow puzzle silently with ${state.timeLeft.toFixed(1)}s left!`
         : `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
   } else {
@@ -310,7 +318,7 @@ function bindEvents() {
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener('click', () => {
-      restartMission(Math.min(state.level + 1, 3));
+      restartMission(Math.min(state.level + 1, 4));
     });
   }
 
