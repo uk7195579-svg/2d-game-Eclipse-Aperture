@@ -729,17 +729,26 @@ export class ObservatoryRenderer {
       ctx.fill();
     }
 
-    // 2. Three patrolling sentries with advanced speeds and dual detection zones
+    // 2. Three patrolling sentries with distinct patrol patterns & sound sensitivities
     const sentries = [
-      { id: 'S1', phase: 0, speed: 0.42 },
-      { id: 'S2', phase: Math.PI, speed: 0.34 },
-      { id: 'S3', phase: Math.PI * 0.5, speed: 0.58 },
+      { id: 'S1', phase: 0, speed: 0.42, pattern: 'sine', sensitivity: 0.85 },
+      { id: 'S2', phase: Math.PI, speed: 0.34, pattern: 'triangle', sensitivity: 1.2 },
+      { id: 'S3', phase: Math.PI * 0.5, speed: 0.62, pattern: 'sweep', sensitivity: 1.45 },
     ];
 
     for (const s of sentries) {
-      const norm = (Math.sin(t * s.speed + s.phase) + 1) / 2;
+      let norm;
+      if (s.pattern === 'triangle') {
+        const raw = ((t * s.speed * 0.35 + s.phase) % 2 + 2) % 2;
+        norm = raw <= 1 ? raw : 2 - raw;
+      } else if (s.pattern === 'sweep') {
+        norm = 0.5 + 0.32 * Math.sin(t * s.speed + s.phase);
+      } else {
+        norm = (Math.sin(t * s.speed + s.phase) + 1) / 2;
+      }
       const sx = routeLeft + norm * routeSpan;
-      const alertState = soundLevel > 0.65 ? 'alert' : soundLevel > 0.28 ? 'hearing' : 'calm';
+      const effectiveSound = clamp(soundLevel * s.sensitivity, 0, 1);
+      const alertState = effectiveSound > 0.65 ? 'alert' : effectiveSound > 0.28 ? 'hearing' : 'calm';
       const ringColor =
         alertState === 'alert'
           ? 'rgba(255, 85, 85, 0.78)'
