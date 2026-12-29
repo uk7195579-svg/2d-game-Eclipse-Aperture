@@ -248,3 +248,28 @@ body {
 .overlay.is-failure .tutorial-badge {
   color: #ff6b6b;
 }
+
+.aperture-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.tab-btn {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted-color);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tab-btn.is-active {
+  color: #111;
+  background: var(--accent-color);
+}

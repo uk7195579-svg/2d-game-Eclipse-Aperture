@@ -17,6 +17,8 @@ const overlayBadgeEl = document.getElementById('overlay-badge');
 const overlayTitleEl = document.getElementById('overlay-title');
 const overlayMessageEl = document.getElementById('overlay-message');
 const restartMissionBtn = document.getElementById('restart-mission-btn');
+const selectA1Btn = document.getElementById('select-a1');
+const selectA2Btn = document.getElementById('select-a2');
 
 const canvasManager = new CanvasManager(canvasEl);
 const observatoryRenderer = new ObservatoryRenderer(CONFIG);
@@ -24,10 +26,19 @@ const observatoryRenderer = new ObservatoryRenderer(CONFIG);
 const MAX_ANGLE = 0.55; // radians (~31 deg)
 const MISSION_DURATION = 30; // seconds
 
+function createDefaultApertures() {
+  return [
+    { id: 1, xFrac: 0.39, angle: 0, opening: 0.45, focus: 0.55 },
+    { id: 2, xFrac: 0.49, angle: 0, opening: 0.55, focus: 0.65 },
+  ];
+}
+
 const state = {
   aperture: CONFIG.eclipse.defaultAperture,
   apertureAngle: 0,
   focus: 0.5,
+  apertures: createDefaultApertures(),
+  activeApertureIndex: 0,
   isPlaying: true,
   elapsed: 0,
   lastTimestamp: 0,
@@ -36,13 +47,20 @@ const state = {
   captureProgress: 0,
 };
 
+function getActiveAperture() {
+  return state.apertures[state.activeApertureIndex];
+}
+
 let isDragging = false;
 const keysPressed = new Set();
 
 function updateControlsUI() {
-  apertureSlider.value = state.aperture.toFixed(2);
-  if (focusSlider) focusSlider.value = state.focus.toFixed(2);
+  const active = getActiveAperture();
+  apertureSlider.value = active.opening.toFixed(2);
+  if (focusSlider) focusSlider.value = active.focus.toFixed(2);
   togglePlayBtn.textContent = state.isPlaying ? 'Pause' : 'Play';
+  if (selectA1Btn) selectA1Btn.classList.toggle('is-active', state.activeApertureIndex === 0);
+  if (selectA2Btn) selectA2Btn.classList.toggle('is-active', state.activeApertureIndex === 1);
 }
 
 function updateMissionUI(alignment = 0) {
@@ -79,9 +97,11 @@ function showMissionResult(result) {
 }
 
 function restartMission() {
-  state.aperture = CONFIG.eclipse.defaultAperture;
+  state.apertures = createDefaultApertures();
+  state.activeApertureIndex = 0;
+  state.aperture = state.apertures[0].opening;
   state.apertureAngle = 0;
-  state.focus = 0.5;
+  state.focus = state.apertures[0].focus;
   state.elapsed = 0;
   state.isPlaying = true;
   state.missionPhase = 'playing';
@@ -95,23 +115,42 @@ function restartMission() {
 }
 
 function updateAngleFromPointer(clientY) {
-  const apertureX = canvasManager.width * 0.42;
+  const active = getActiveAperture();
   const apertureY = canvasManager.height * 0.37;
   const dy = clientY - apertureY;
   const dx = Math.max(canvasManager.width * 0.14, 1);
-  state.apertureAngle = clamp(Math.atan2(dy, dx), -MAX_ANGLE, MAX_ANGLE);
+  active.angle = clamp(Math.atan2(dy, dx), -MAX_ANGLE, MAX_ANGLE);
+  state.apertureAngle = active.angle;
 }
 
 function bindEvents() {
+  if (selectA1Btn) {
+    selectA1Btn.addEventListener('click', () => {
+      state.activeApertureIndex = 0;
+      updateControlsUI();
+    });
+  }
+  if (selectA2Btn) {
+    selectA2Btn.addEventListener('click', () => {
+      state.activeApertureIndex = 1;
+      updateControlsUI();
+    });
+  }
+
   apertureSlider.addEventListener('input', (event) => {
-    state.aperture = parseFloat(event.target.value);
+    const val = parseFloat(event.target.value);
+    const active = getActiveAperture();
+    active.opening = val;
+    state.aperture = val;
     state.isPlaying = false;
     updateControlsUI();
   });
 
   if (focusSlider) {
     focusSlider.addEventListener('input', (event) => {
-      state.focus = parseFloat(event.target.value);
+      const val = parseFloat(event.target.value);
+      getActiveAperture().focus = val;
+      state.focus = val;
     });
   }
 
@@ -154,9 +193,17 @@ function bindEvents() {
     { passive: false }
   );
 
-  // Keyboard controls: A/D or Left/Right rotate, W/S or Up/Down focus
+  // Keyboard controls: 1/2 select aperture, A/D or Left/Right rotate, W/S or Up/Down focus
   window.addEventListener('keydown', (event) => {
-    keysPressed.add(event.key.toLowerCase());
+    const key = event.key.toLowerCase();
+    if (key === '1') {
+      state.activeApertureIndex = 0;
+      updateControlsUI();
+    } else if (key === '2') {
+      state.activeApertureIndex = 1;
+      updateControlsUI();
+    }
+    keysPressed.add(key);
   });
   window.addEventListener('keyup', (event) => {
     keysPressed.delete(event.key.toLowerCase());
@@ -170,29 +217,35 @@ function animate(timestamp) {
   const delta = (timestamp - state.lastTimestamp) / 1000;
   state.lastTimestamp = timestamp;
 
-  // Apply continuous keyboard rotation & focus adjustments
+  // Apply continuous keyboard rotation & focus adjustments to the active aperture
+  const active = getActiveAperture();
   const rotateSpeed = 1.1;
   const focusSpeed = 0.7;
   if (keysPressed.has('arrowup') || keysPressed.has('w')) {
-    state.focus = clamp(state.focus + focusSpeed * delta, 0, 1);
-    if (focusSlider) focusSlider.value = state.focus.toFixed(2);
+    active.focus = clamp(active.focus + focusSpeed * delta, 0, 1);
+    state.focus = active.focus;
+    if (focusSlider) focusSlider.value = active.focus.toFixed(2);
   }
   if (keysPressed.has('arrowdown') || keysPressed.has('s')) {
-    state.focus = clamp(state.focus - focusSpeed * delta, 0, 1);
-    if (focusSlider) focusSlider.value = state.focus.toFixed(2);
+    active.focus = clamp(active.focus - focusSpeed * delta, 0, 1);
+    state.focus = active.focus;
+    if (focusSlider) focusSlider.value = active.focus.toFixed(2);
   }
   if (keysPressed.has('arrowleft') || keysPressed.has('a')) {
-    state.apertureAngle = clamp(state.apertureAngle - rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
+    active.angle = clamp(active.angle - rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
+    state.apertureAngle = active.angle;
   }
   if (keysPressed.has('arrowright') || keysPressed.has('d')) {
-    state.apertureAngle = clamp(state.apertureAngle + rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
+    active.angle = clamp(active.angle + rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
+    state.apertureAngle = active.angle;
   }
 
   if (state.isPlaying) {
     state.elapsed += delta;
     const wave = (Math.sin(state.elapsed * CONFIG.eclipse.oscillationSpeed) + 1) / 2;
-    state.aperture = wave * 0.7;
-    apertureSlider.value = state.aperture.toFixed(2);
+    state.apertures[0].opening = clamp(0.2 + wave * 0.6, 0, 1);
+    state.aperture = state.apertures[0].opening;
+    apertureSlider.value = active.opening.toFixed(2);
   }
 
   canvasManager.clear(CONFIG.background.color);
