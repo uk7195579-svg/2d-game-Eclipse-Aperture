@@ -8,7 +8,9 @@ const apertureSlider = document.getElementById('aperture-slider');
 const focusSlider = document.getElementById('focus-slider');
 const togglePlayBtn = document.getElementById('toggle-play');
 const resetBtn = document.getElementById('reset-btn');
+const missionLabelEl = document.getElementById('mission-label');
 const missionTimerEl = document.getElementById('mission-timer');
+const nextLevelBtn = document.getElementById('next-level-btn');
 const captureBarEl = document.getElementById('capture-bar');
 const alignmentReadoutEl = document.getElementById('alignment-readout');
 const captureReadoutEl = document.getElementById('capture-readout');
@@ -36,7 +38,27 @@ function createDefaultApertures() {
   ];
 }
 
+const LEVELS = {
+  1: {
+    label: 'MISSION 01 · SILHOUETTE CAPTURE',
+    duration: 30,
+    minAlignment: 0.72,
+    minSharpness: 0.55,
+    captureRate: 45,
+    failOnAlert: false,
+  },
+  2: {
+    label: 'MISSION 02 · SILENT OBSERVATORY',
+    duration: 40,
+    minAlignment: 0.78,
+    minSharpness: 0.6,
+    captureRate: 38,
+    failOnAlert: true,
+  },
+};
+
 const state = {
+  level: 1,
   aperture: CONFIG.eclipse.defaultAperture,
   apertureAngle: 0,
   focus: 0.5,
@@ -46,7 +68,7 @@ const state = {
   elapsed: 0,
   lastTimestamp: 0,
   missionPhase: 'playing', // 'playing' | 'victory' | 'failure'
-  timeLeft: MISSION_DURATION,
+  timeLeft: LEVELS[1].duration,
   captureProgress: 0,
   soundLevel: 0,
 };
@@ -102,24 +124,37 @@ function updateMissionUI(alignment = 0) {
   }
 }
 
-function showMissionResult(result) {
+function showMissionResult(result, reason = 'time') {
   state.missionPhase = result;
   if (!missionOverlayEl) return;
   missionOverlayEl.classList.remove('hidden', 'is-victory', 'is-failure');
+  if (nextLevelBtn) {
+    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level === 1));
+  }
   if (result === 'victory') {
     missionOverlayEl.classList.add('is-victory');
-    overlayBadgeEl.textContent = 'MISSION COMPLETE';
-    overlayTitleEl.textContent = 'Silhouette Captured!';
-    overlayMessageEl.textContent = `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
+    overlayBadgeEl.textContent = state.level === 2 ? 'LEVEL 2 COMPLETE' : 'MISSION COMPLETE';
+    overlayTitleEl.textContent = state.level === 2 ? 'Observatory Mastered!' : 'Silhouette Captured!';
+    overlayMessageEl.textContent =
+      state.level === 2
+        ? `You captured the silhouette silently with ${state.timeLeft.toFixed(1)}s remaining.`
+        : `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
   } else {
     missionOverlayEl.classList.add('is-failure');
     overlayBadgeEl.textContent = 'MISSION FAILED';
-    overlayTitleEl.textContent = 'Time Expired';
-    overlayMessageEl.textContent = 'Align the beam with the Moon and sharpen the focus before the timer runs out.';
+    if (reason === 'alert') {
+      overlayTitleEl.textContent = 'Sentries Alerted!';
+      overlayMessageEl.textContent = 'Noise reached critical level. Hold Shift while adjusting apertures to stay silent.';
+    } else {
+      overlayTitleEl.textContent = 'Time Expired';
+      overlayMessageEl.textContent = 'Align the beam with the Moon and sharpen the focus before the timer runs out.';
+    }
   }
 }
 
-function restartMission() {
+function restartMission(targetLevel = state.level) {
+  const cfg = LEVELS[targetLevel] || LEVELS[1];
+  state.level = targetLevel;
   state.apertures = createDefaultApertures();
   state.activeApertureIndex = 0;
   state.aperture = state.apertures[0].opening;
@@ -128,8 +163,12 @@ function restartMission() {
   state.elapsed = 0;
   state.isPlaying = true;
   state.missionPhase = 'playing';
-  state.timeLeft = MISSION_DURATION;
+  state.timeLeft = cfg.duration;
   state.captureProgress = 0;
+  state.soundLevel = 0;
+  if (missionLabelEl) {
+    missionLabelEl.textContent = cfg.label;
+  }
   if (missionOverlayEl) {
     missionOverlayEl.classList.add('hidden');
   }
@@ -188,7 +227,13 @@ function bindEvents() {
 
   if (restartMissionBtn) {
     restartMissionBtn.addEventListener('click', () => {
-      restartMission();
+      restartMission(state.level);
+    });
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener('click', () => {
+      restartMission(2);
     });
   }
 
@@ -295,20 +340,23 @@ function animate(timestamp) {
   const sharpness = observatoryRenderer.lastSharpness || 0;
 
   if (state.missionPhase === 'playing') {
+    const cfg = LEVELS[state.level] || LEVELS[1];
     state.timeLeft -= delta;
-    if (alignment >= 0.72 && sharpness >= 0.55) {
-      state.captureProgress = clamp(state.captureProgress + delta * 45, 0, 100);
+    if (alignment >= cfg.minAlignment && sharpness >= cfg.minSharpness) {
+      state.captureProgress = clamp(state.captureProgress + delta * cfg.captureRate, 0, 100);
     } else {
       state.captureProgress = clamp(state.captureProgress - delta * 12, 0, 100);
     }
     updateMissionUI(alignment);
 
-    if (state.captureProgress >= 100) {
+    if (cfg.failOnAlert && state.soundLevel >= 0.98) {
+      showMissionResult('failure', 'alert');
+    } else if (state.captureProgress >= 100) {
       showMissionResult('victory');
     } else if (state.timeLeft <= 0) {
       state.timeLeft = 0;
       updateMissionUI(alignment);
-      showMissionResult('failure');
+      showMissionResult('failure', 'time');
     }
   }
 

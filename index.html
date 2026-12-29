@@ -15,7 +15,7 @@
 
     <aside class="mission-hud" aria-label="Mission Status">
       <div class="mission-row">
-        <span class="mission-label">MISSION 01 · SILHOUETTE CAPTURE</span>
+        <span id="mission-label" class="mission-label">MISSION 01 · SILHOUETTE CAPTURE</span>
         <span id="mission-timer" class="mission-timer">30.0s</span>
       </div>
       <div class="progress-track" aria-label="Capture Progress">
@@ -50,7 +50,10 @@
         <span id="overlay-badge" class="tutorial-badge">MISSION COMPLETE</span>
         <h2 id="overlay-title" class="overlay-title">Silhouette Captured!</h2>
         <p id="overlay-message" class="overlay-message">You aligned the beam and locked a crisp lunar eclipse silhouette onto Earth.</p>
-        <button id="restart-mission-btn" class="btn" type="button">Restart Mission</button>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button id="next-level-btn" class="btn hidden" type="button">Next Level</button>
+          <button id="restart-mission-btn" class="btn btn--secondary" type="button">Restart Mission</button>
+        </div>
       </div>
     </div>
 
