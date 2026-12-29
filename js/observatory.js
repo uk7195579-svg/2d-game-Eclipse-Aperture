@@ -109,8 +109,10 @@ export class ObservatoryRenderer {
       : [{ id: 1, xFrac: 0.42, angle, opening: aperture, focus }];
 
     const moonX = w * 0.58;
-    const moonY = cy + Math.sin(t * 0.65) * 6 * scale;
+    // Continuous lunar motion + subtle secondary sweep requiring real-time aperture tracking
+    const moonY = cy + (Math.sin(t * 0.55) * 42 + Math.sin(t * 1.15) * 12) * scale;
     const moonR = 16 * scale;
+    const penumbraDrift = Math.sin(t * 0.85) * 18 * scale;
 
     const earthX = w * 0.70;
     const earthR = 32 * scale;
@@ -211,15 +213,15 @@ export class ObservatoryRenderer {
     const penumbraHalfEnd = lerp(moonR * 2.8, moonR * 1.45, sharpness);
 
     ctx.save();
-    // Penumbra (soft outer shadow cone)
-    const penGrad = ctx.createLinearGradient(moonX, moonY, earthX + earthR * 0.7, shadowAtEarthY);
-    penGrad.addColorStop(0, `rgba(4, 6, 14, ${lerp(0.14, 0.36, lightPower) * (0.4 + 0.6 * alignment)})`);
-    penGrad.addColorStop(1, `rgba(4, 6, 14, ${lerp(0.05, 0.22, lightPower) * alignment})`);
+    // Penumbra (continuously sweeping soft outer shadow cone)
+    const penGrad = ctx.createLinearGradient(moonX, moonY, earthX + earthR * 0.7, shadowAtEarthY + penumbraDrift);
+    penGrad.addColorStop(0, `rgba(4, 6, 14, ${lerp(0.16, 0.38, lightPower) * (0.4 + 0.6 * alignment)})`);
+    penGrad.addColorStop(1, `rgba(4, 6, 14, ${lerp(0.06, 0.24, lightPower) * alignment})`);
     ctx.fillStyle = penGrad;
     ctx.beginPath();
     ctx.moveTo(moonX, moonY - moonR * 0.98);
-    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY - penumbraHalfEnd);
-    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY + penumbraHalfEnd);
+    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY + penumbraDrift - penumbraHalfEnd);
+    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY + penumbraDrift + penumbraHalfEnd);
     ctx.lineTo(moonX, moonY + moonR * 0.98);
     ctx.closePath();
     ctx.fill();
