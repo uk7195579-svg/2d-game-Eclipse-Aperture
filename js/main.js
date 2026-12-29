@@ -15,6 +15,7 @@ const captureBarEl = document.getElementById('capture-bar');
 const alignmentReadoutEl = document.getElementById('alignment-readout');
 const captureReadoutEl = document.getElementById('capture-readout');
 const sunlightReadoutEl = document.getElementById('sunlight-readout');
+const levelChallengeEl = document.getElementById('level-challenge');
 const noiseBarEl = document.getElementById('noise-bar');
 const noiseStatusEl = document.getElementById('noise-status');
 const stealthWarningEl = document.getElementById('stealth-warning');
@@ -133,6 +134,15 @@ function updateMissionUI(alignment = 0) {
     const pct = Math.round((state.sunFade ?? 1) * 100);
     sunlightReadoutEl.textContent = `Sunlight: ${pct}%`;
     sunlightReadoutEl.style.color = pct <= 30 ? '#ff6b6b' : pct <= 55 ? '#ffb347' : '';
+  }
+  if (levelChallengeEl) {
+    const stage =
+      state.captureProgress < 34
+        ? 'Chain 1/3: Lock T1'
+        : state.captureProgress < 67
+        ? 'Chain 2/3: Lock T2'
+        : 'Chain 3/3: Lock T3';
+    levelChallengeEl.textContent = stage;
   }
   if (noiseBarEl) {
     noiseBarEl.style.width = `${Math.round(state.soundLevel * 100)}%`;
