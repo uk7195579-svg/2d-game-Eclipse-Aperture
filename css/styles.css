@@ -1,0 +1,116 @@
+:root {
+  --bg-color: #05070d;
+  --text-color: #e8ecf4;
+  --muted-color: #8c96ab;
+  --accent-color: #ffb347;
+  --panel-bg: rgba(12, 16, 28, 0.72);
+  --panel-border: rgba(255, 255, 255, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#eclipse-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.hud--top {
+  top: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.title {
+  font-size: clamp(1.1rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+}
+
+.subtitle {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--muted-color);
+  letter-spacing: 0.08em;
+}
+
+.hud--bottom {
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--muted-color);
+}
+
+.control input[type="range"] {
+  width: 140px;
+  accent-color: var(--accent-color);
+  cursor: pointer;
+}
+
+.btn {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #111;
+  background: var(--accent-color);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.btn:hover {
+  opacity: 0.9;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--secondary {
+  color: var(--text-color);
+  background: rgba(255, 255, 255, 0.12);
+}
