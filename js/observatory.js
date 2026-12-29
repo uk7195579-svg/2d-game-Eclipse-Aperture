@@ -36,7 +36,7 @@ export class ObservatoryRenderer {
 
     this._drawSky(ctx, width, height, lightPower, t);
     this._drawMountains(ctx, width, height, lightPower);
-    this._drawSunEclipse(ctx, width, height, aperture, lightPower);
+    this._drawCelestialSystem(ctx, width, height, aperture, lightPower, t);
 
     // Interior framing
     this._drawFloor(ctx, width, height, lightPower);
@@ -88,36 +88,176 @@ export class ObservatoryRenderer {
     ctx.fill();
   }
 
-  _drawSunEclipse(ctx, w, h, aperture, lightPower) {
-    const cx = w * 0.5;
-    const cy = h * 0.36;
-    const r = clamp(Math.min(w, h) * 0.11, 44, 110);
+  _drawCelestialSystem(ctx, w, h, aperture, lightPower, t) {
+    // Positioned horizontally inside the arched panoramic window
+    const cy = h * 0.37;
+    const scale = clamp(Math.min(w, h) / 720, 0.55, 1.35);
 
-    // Outer solar corona
-    const corona = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 3.1);
-    corona.addColorStop(0, `rgba(255, 200, 105, ${lerp(0.35, 0.72, lightPower)})`);
-    corona.addColorStop(0.5, `rgba(255, 145, 55, ${lerp(0.12, 0.28, lightPower)})`);
+    const sunX = w * 0.30;
+    const sunR = 36 * scale;
+
+    const apertureX = w * 0.42;
+    const apertureHalfHeight = 52 * scale;
+    const slitHalf = lerp(7 * scale, 42 * scale, aperture);
+
+    const moonX = w * 0.56;
+    const moonY = cy + Math.sin(t * 0.65) * 6 * scale;
+    const moonR = 16 * scale;
+
+    const earthX = w * 0.69;
+    const earthR = 32 * scale;
+
+    // 1. Light beam from Sun through the Aperture toward Moon & Earth
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const beamGrad = ctx.createLinearGradient(sunX, cy, earthX + earthR, cy);
+    beamGrad.addColorStop(0, `rgba(255, 224, 140, ${lerp(0.18, 0.48, lightPower)})`);
+    beamGrad.addColorStop(0.5, `rgba(255, 192, 95, ${lerp(0.1, 0.3, lightPower)})`);
+    beamGrad.addColorStop(1, 'rgba(255, 165, 65, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(sunX, cy - sunR * 0.85);
+    ctx.lineTo(apertureX, cy - slitHalf);
+    ctx.lineTo(earthX + earthR * 1.4, cy - slitHalf * 1.9);
+    ctx.lineTo(earthX + earthR * 1.4, cy + slitHalf * 1.9);
+    ctx.lineTo(apertureX, cy + slitHalf);
+    ctx.lineTo(sunX, cy + sunR * 0.85);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Sun (with corona glow)
+    const corona = ctx.createRadialGradient(sunX, cy, sunR * 0.6, sunX, cy, sunR * 3.2);
+    corona.addColorStop(0, `rgba(255, 210, 120, ${lerp(0.45, 0.85, lightPower)})`);
+    corona.addColorStop(0.5, `rgba(255, 145, 45, ${lerp(0.14, 0.32, lightPower)})`);
     corona.addColorStop(1, 'rgba(255, 120, 30, 0)');
     ctx.fillStyle = corona;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 3.1, 0, Math.PI * 2);
+    ctx.arc(sunX, cy, sunR * 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sun disc
-    const sunGrad = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
-    sunGrad.addColorStop(0, '#fff9e0');
-    sunGrad.addColorStop(1, '#ff9d2e');
+    const sunGrad = ctx.createRadialGradient(sunX, cy, sunR * 0.15, sunX, cy, sunR);
+    sunGrad.addColorStop(0, '#fffbe6');
+    sunGrad.addColorStop(0.7, '#ffb838');
+    sunGrad.addColorStop(1, '#ff7b00');
     ctx.fillStyle = sunGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(sunX, cy, sunR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Moon silhouette shifting based on aperture
-    const offset = aperture * r * 1.95;
-    ctx.fillStyle = '#090b14';
+    // 3. Umbra & Penumbra shadow cones cast by the Moon toward Earth
+    ctx.save();
+    // Penumbra (softer outer shadow)
+    ctx.fillStyle = `rgba(4, 6, 14, ${lerp(0.28, 0.42, lightPower)})`;
     ctx.beginPath();
-    ctx.arc(cx + offset, cy, r * 0.96, 0, Math.PI * 2);
+    ctx.moveTo(moonX, moonY - moonR);
+    ctx.lineTo(earthX + earthR * 0.6, moonY - moonR * 2.1);
+    ctx.lineTo(earthX + earthR * 0.6, moonY + moonR * 2.1);
+    ctx.lineTo(moonX, moonY + moonR);
+    ctx.closePath();
     ctx.fill();
+
+    // Umbra (sharp dark inner core)
+    ctx.fillStyle = `rgba(3, 5, 12, ${lerp(0.55, 0.8, lightPower)})`;
+    ctx.beginPath();
+    ctx.moveTo(moonX, moonY - moonR * 0.92);
+    ctx.lineTo(earthX + earthR * 0.25, moonY - moonR * 0.45);
+    ctx.lineTo(earthX + earthR * 0.25, moonY + moonR * 0.45);
+    ctx.lineTo(moonX, moonY + moonR * 0.92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Aperture Object (brass upper & lower blades framing the light slit)
+    ctx.save();
+    const bladeW = 10 * scale;
+    const drawBlade = (yStart, yEnd) => {
+      const grad = ctx.createLinearGradient(apertureX - bladeW / 2, 0, apertureX + bladeW / 2, 0);
+      grad.addColorStop(0, '#5e4320');
+      grad.addColorStop(0.5, '#e8bc70');
+      grad.addColorStop(1, '#4a3316');
+      ctx.fillStyle = grad;
+      ctx.fillRect(apertureX - bladeW / 2, yStart, bladeW, yEnd - yStart);
+      ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(apertureX - bladeW / 2, yStart, bladeW, yEnd - yStart);
+    };
+    drawBlade(cy - apertureHalfHeight, cy - slitHalf);
+    drawBlade(cy + slitHalf, cy + apertureHalfHeight);
+    ctx.restore();
+
+    // 5. Moon (lit side facing Sun, dark side facing Earth)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+    ctx.clip();
+    const moonGrad = ctx.createRadialGradient(
+      moonX - moonR * 0.55,
+      moonY - moonR * 0.2,
+      moonR * 0.1,
+      moonX,
+      moonY,
+      moonR * 1.1
+    );
+    moonGrad.addColorStop(0, '#e6e8f0');
+    moonGrad.addColorStop(0.55, '#686e82');
+    moonGrad.addColorStop(1, '#090b12');
+    ctx.fillStyle = moonGrad;
+    ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+    ctx.restore();
+
+    // 6. Earth (atmosphere glow, day/night shading, and eclipse shadow spot)
+    ctx.save();
+    // Atmospheric rim glow
+    const atmo = ctx.createRadialGradient(earthX, cy, earthR * 0.85, earthX, cy, earthR * 1.38);
+    atmo.addColorStop(0, `rgba(90, 175, 255, ${lerp(0.28, 0.55, lightPower)})`);
+    atmo.addColorStop(1, 'rgba(50, 120, 255, 0)');
+    ctx.fillStyle = atmo;
+    ctx.beginPath();
+    ctx.arc(earthX, cy, earthR * 1.38, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(earthX, cy, earthR, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Ocean base
+    const earthGrad = ctx.createRadialGradient(
+      earthX - earthR * 0.5,
+      cy - earthR * 0.25,
+      earthR * 0.15,
+      earthX,
+      cy,
+      earthR * 1.15
+    );
+    earthGrad.addColorStop(0, '#4bb8ff');
+    earthGrad.addColorStop(0.55, '#19549c');
+    earthGrad.addColorStop(1, '#070b18');
+    ctx.fillStyle = earthGrad;
+    ctx.fillRect(earthX - earthR, cy - earthR, earthR * 2, earthR * 2);
+
+    // Subtle continents
+    ctx.fillStyle = 'rgba(72, 168, 98, 0.65)';
+    ctx.beginPath();
+    ctx.ellipse(earthX - earthR * 0.25, cy - earthR * 0.2, earthR * 0.3, earthR * 0.18, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(earthX + earthR * 0.18, cy + earthR * 0.25, earthR * 0.26, earthR * 0.2, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Umbra eclipse shadow cast onto Earth's day side
+    const spot = ctx.createRadialGradient(
+      earthX - earthR * 0.35,
+      moonY,
+      moonR * 0.15,
+      earthX - earthR * 0.35,
+      moonY,
+      moonR * 1.15
+    );
+    spot.addColorStop(0, 'rgba(3, 5, 12, 0.85)');
+    spot.addColorStop(0.6, 'rgba(3, 5, 12, 0.35)');
+    spot.addColorStop(1, 'rgba(3, 5, 12, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(earthX - earthR, cy - earthR, earthR * 2, earthR * 2);
+    ctx.restore();
   }
 
   _drawFloor(ctx, w, h, lightPower) {
