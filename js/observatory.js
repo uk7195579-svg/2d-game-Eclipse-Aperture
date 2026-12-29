@@ -43,8 +43,10 @@ export class ObservatoryRenderer {
     // Interior framing
     this._drawFloor(ctx, width, height, lightPower);
     this._drawWindowFrame(ctx, width, height, lightPower);
+    this._drawSideWindows(ctx, width, height, lightPower);
     this._drawSolarRays(ctx, width, height, lightPower, t);
     this._drawBalconies(ctx, width, height, lightPower);
+    this._drawAperturePlatform(ctx, width, height, lightPower, t);
     this._drawTelescope(ctx, width, height);
     this._drawAstrolabe(ctx, width, height, t, lightPower);
     this._drawDustMotes(ctx, width, height, lightPower, t);
@@ -460,6 +462,89 @@ export class ObservatoryRenderer {
 
     drawSideBalcony(true);
     drawSideBalcony(false);
+  }
+
+  _drawSideWindows(ctx, w, h, lightPower) {
+    const drawSideWindow = (x, width) => {
+      const topY = h * 0.24;
+      const winH = h * 0.26;
+      const winR = width / 2;
+
+      ctx.save();
+      // Sky peek inside side balcony window
+      const grad = ctx.createLinearGradient(x, topY, x, topY + winH);
+      grad.addColorStop(0, `rgb(${Math.round(lerp(8, 22, lightPower))}, ${Math.round(lerp(14, 34, lightPower))}, ${Math.round(lerp(32, 68, lightPower))})`);
+      grad.addColorStop(1, `rgb(${Math.round(lerp(28, 120, lightPower))}, ${Math.round(lerp(24, 84, lightPower))}, ${Math.round(lerp(42, 66, lightPower))})`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(x, topY + winH);
+      ctx.lineTo(x, topY + winR);
+      ctx.arc(x + winR, topY + winR, winR, Math.PI, 0, false);
+      ctx.lineTo(x + width, topY + winH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brass frame & cross mullions
+      ctx.strokeStyle = `rgba(222, 178, 108, ${lerp(0.35, 0.78, lightPower)})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(22, 24, 38, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + winR, topY);
+      ctx.lineTo(x + winR, topY + winH);
+      ctx.moveTo(x, topY + winH * 0.52);
+      ctx.lineTo(x + width, topY + winH * 0.52);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const winW = clamp(w * 0.065, 36, 78);
+    drawSideWindow(w * 0.06, winW);
+    drawSideWindow(w * 0.94 - winW, winW);
+  }
+
+  _drawAperturePlatform(ctx, w, h, lightPower, t) {
+    const ax = w * 0.42;
+    const baseY = h * 0.69;
+    const pedestalTopY = h * 0.37 + clamp(Math.min(w, h) / 720, 0.55, 1.35) * 52;
+    const platW = clamp(w * 0.14, 96, 175);
+
+    ctx.save();
+    // Raised stone/brass platform on the observatory floor
+    ctx.fillStyle = '#181c2c';
+    ctx.fillRect(ax - platW / 2, baseY - 12, platW, 18);
+    ctx.fillStyle = `rgba(222, 178, 108, ${lerp(0.4, 0.85, lightPower)})`;
+    ctx.fillRect(ax - platW / 2, baseY - 12, platW, 3);
+
+    // Lower step
+    ctx.fillStyle = '#121524';
+    ctx.fillRect(ax - platW * 0.64, baseY + 6, platW * 1.28, 10);
+
+    // Brass pedestal column rising to the aperture location
+    const colW = 14;
+    const colGrad = ctx.createLinearGradient(ax - colW / 2, 0, ax + colW / 2, 0);
+    colGrad.addColorStop(0, '#4f381b');
+    colGrad.addColorStop(0.5, '#d9ad62');
+    colGrad.addColorStop(1, '#3d2a12');
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(ax - colW / 2, pedestalTopY, colW, baseY - 12 - pedestalTopY);
+
+    // Glowing azimuth mount ring marking the aperture location
+    const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
+    ctx.strokeStyle = `rgba(255, 206, 118, ${lerp(0.35, 0.85, lightPower) * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(ax, baseY - 12, platW * 0.36, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Small brass plaque label
+    ctx.fillStyle = `rgba(255, 224, 150, ${lerp(0.55, 0.9, lightPower)})`;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('APERTURE MOUNT', ax, baseY + 28);
+    ctx.restore();
   }
 
   _drawTelescope(ctx, w, h) {
