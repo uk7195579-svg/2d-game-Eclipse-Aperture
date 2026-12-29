@@ -51,6 +51,7 @@ export class ObservatoryRenderer {
     this._drawSolarRays(ctx, width, height, lightPower, t);
     this._drawBalconies(ctx, width, height, lightPower);
     this._drawAperturePlatform(ctx, width, height, lightPower, t);
+    this._drawSentries(ctx, width, height, lightPower, t, state.soundLevel || 0);
     this._drawTelescope(ctx, width, height);
     this._drawAstrolabe(ctx, width, height, t, lightPower);
     this._drawDustMotes(ctx, width, height, lightPower, t);
@@ -601,6 +602,85 @@ export class ObservatoryRenderer {
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('APERTURE MOUNT', ax, baseY + 28);
+    ctx.restore();
+  }
+
+  _drawSentries(ctx, w, h, lightPower, t, soundLevel = 0) {
+    const walkwayY = h * 0.79;
+    const routeLeft = w * 0.22;
+    const routeRight = w * 0.78;
+    const routeSpan = routeRight - routeLeft;
+
+    ctx.save();
+    // 1. Visible dashed patrol route along the central walkway
+    ctx.strokeStyle = `rgba(222, 178, 108, ${lerp(0.28, 0.55, lightPower)})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(routeLeft, walkwayY);
+    ctx.lineTo(routeRight, walkwayY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Patrol endpoint markers
+    for (const ex of [routeLeft, routeRight]) {
+      ctx.fillStyle = 'rgba(255, 200, 110, 0.55)';
+      ctx.beginPath();
+      ctx.arc(ex, walkwayY, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Two patrolling sentries with sound-sensitive detection rings
+    const sentries = [
+      { id: 'S1', phase: 0, speed: 0.42 },
+      { id: 'S2', phase: Math.PI, speed: 0.34 },
+    ];
+
+    for (const s of sentries) {
+      const norm = (Math.sin(t * s.speed + s.phase) + 1) / 2;
+      const sx = routeLeft + norm * routeSpan;
+      const alertState = soundLevel > 0.65 ? 'alert' : soundLevel > 0.28 ? 'hearing' : 'calm';
+      const ringColor =
+        alertState === 'alert'
+          ? 'rgba(255, 85, 85, 0.75)'
+          : alertState === 'hearing'
+          ? 'rgba(255, 196, 70, 0.62)'
+          : 'rgba(110, 225, 145, 0.38)';
+
+      // Acoustic detection ring (expands with soundLevel)
+      const ringR = lerp(24, 62, clamp(soundLevel, 0, 1));
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = alertState === 'alert' ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(sx, walkwayY, ringR, ringR * 0.26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Sentry brass/obsidian body
+      ctx.fillStyle = '#1d2236';
+      ctx.beginPath();
+      ctx.moveTo(sx - 10, walkwayY);
+      ctx.lineTo(sx - 7, walkwayY - 26);
+      ctx.lineTo(sx + 7, walkwayY - 26);
+      ctx.lineTo(sx + 10, walkwayY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(222, 178, 108, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Glowing optic head / detection indicator
+      ctx.fillStyle = ringColor;
+      ctx.beginPath();
+      ctx.arc(sx, walkwayY - 31, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Status badge above sentry
+      ctx.fillStyle = ringColor;
+      ctx.font = '700 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const label = alertState === 'alert' ? 'ALERT!' : alertState === 'hearing' ? 'HEARING' : s.id;
+      ctx.fillText(label, sx, walkwayY - 42);
+    }
     ctx.restore();
   }
 

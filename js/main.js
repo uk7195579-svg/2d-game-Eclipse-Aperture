@@ -45,6 +45,7 @@ const state = {
   missionPhase: 'playing', // 'playing' | 'victory' | 'failure'
   timeLeft: MISSION_DURATION,
   captureProgress: 0,
+  soundLevel: 0,
 };
 
 function getActiveAperture() {
@@ -221,23 +222,35 @@ function animate(timestamp) {
   const active = getActiveAperture();
   const rotateSpeed = 1.1;
   const focusSpeed = 0.7;
+  let madeNoise = false;
   if (keysPressed.has('arrowup') || keysPressed.has('w')) {
     active.focus = clamp(active.focus + focusSpeed * delta, 0, 1);
     state.focus = active.focus;
     if (focusSlider) focusSlider.value = active.focus.toFixed(2);
+    madeNoise = true;
   }
   if (keysPressed.has('arrowdown') || keysPressed.has('s')) {
     active.focus = clamp(active.focus - focusSpeed * delta, 0, 1);
     state.focus = active.focus;
     if (focusSlider) focusSlider.value = active.focus.toFixed(2);
+    madeNoise = true;
   }
   if (keysPressed.has('arrowleft') || keysPressed.has('a')) {
     active.angle = clamp(active.angle - rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
     state.apertureAngle = active.angle;
+    madeNoise = true;
   }
   if (keysPressed.has('arrowright') || keysPressed.has('d')) {
     active.angle = clamp(active.angle + rotateSpeed * delta, -MAX_ANGLE, MAX_ANGLE);
     state.apertureAngle = active.angle;
+    madeNoise = true;
+  }
+
+  // Update sound level for patrolling sentries (spikes on input/drag, decays when quiet)
+  if (madeNoise || isDragging) {
+    state.soundLevel = clamp(state.soundLevel + delta * 1.45, 0, 1);
+  } else {
+    state.soundLevel = clamp(state.soundLevel - delta * 0.55, 0, 1);
   }
 
   if (state.isPlaying) {
