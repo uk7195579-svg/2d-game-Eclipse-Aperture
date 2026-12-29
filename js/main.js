@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { CanvasManager } from './canvas.js';
-import { EclipseRenderer } from './eclipse.js';
+import { ObservatoryRenderer } from './observatory.js';
 
 const canvasEl = document.getElementById('eclipse-canvas');
 const apertureSlider = document.getElementById('aperture-slider');
@@ -8,7 +8,7 @@ const togglePlayBtn = document.getElementById('toggle-play');
 const resetBtn = document.getElementById('reset-btn');
 
 const canvasManager = new CanvasManager(canvasEl);
-const eclipseRenderer = new EclipseRenderer(CONFIG);
+const observatoryRenderer = new ObservatoryRenderer(CONFIG);
 
 const state = {
   aperture: CONFIG.eclipse.defaultAperture,
@@ -57,7 +57,7 @@ function animate(timestamp) {
   }
 
   canvasManager.clear(CONFIG.background.color);
-  eclipseRenderer.render(canvasManager.ctx, canvasManager.width, canvasManager.height, state);
+  observatoryRenderer.render(canvasManager.ctx, canvasManager.width, canvasManager.height, state);
 
   requestAnimationFrame(animate);
 }
