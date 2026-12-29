@@ -158,6 +158,8 @@ export class ObservatoryRenderer {
     const moonMiss = Math.abs(beamYAtMoon - moonY);
     const alignment = clamp(1 - moonMiss / (moonR * 3.4), 0, 1);
     const sharpness = clamp(alignment * (0.45 + 0.55 * focus), 0, 1);
+    this.lastAlignment = alignment;
+    this.lastSharpness = sharpness;
 
     // Project the shadow center along the light direction onto Earth
     const shadowSlope = Math.tan(angle);

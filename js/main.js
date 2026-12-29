@@ -8,11 +8,21 @@ const apertureSlider = document.getElementById('aperture-slider');
 const focusSlider = document.getElementById('focus-slider');
 const togglePlayBtn = document.getElementById('toggle-play');
 const resetBtn = document.getElementById('reset-btn');
+const missionTimerEl = document.getElementById('mission-timer');
+const captureBarEl = document.getElementById('capture-bar');
+const alignmentReadoutEl = document.getElementById('alignment-readout');
+const captureReadoutEl = document.getElementById('capture-readout');
+const missionOverlayEl = document.getElementById('mission-overlay');
+const overlayBadgeEl = document.getElementById('overlay-badge');
+const overlayTitleEl = document.getElementById('overlay-title');
+const overlayMessageEl = document.getElementById('overlay-message');
+const restartMissionBtn = document.getElementById('restart-mission-btn');
 
 const canvasManager = new CanvasManager(canvasEl);
 const observatoryRenderer = new ObservatoryRenderer(CONFIG);
 
 const MAX_ANGLE = 0.55; // radians (~31 deg)
+const MISSION_DURATION = 30; // seconds
 
 const state = {
   aperture: CONFIG.eclipse.defaultAperture,
@@ -21,6 +31,9 @@ const state = {
   isPlaying: true,
   elapsed: 0,
   lastTimestamp: 0,
+  missionPhase: 'playing', // 'playing' | 'victory' | 'failure'
+  timeLeft: MISSION_DURATION,
+  captureProgress: 0,
 };
 
 let isDragging = false;
@@ -30,6 +43,55 @@ function updateControlsUI() {
   apertureSlider.value = state.aperture.toFixed(2);
   if (focusSlider) focusSlider.value = state.focus.toFixed(2);
   togglePlayBtn.textContent = state.isPlaying ? 'Pause' : 'Play';
+}
+
+function updateMissionUI(alignment = 0) {
+  if (missionTimerEl) {
+    missionTimerEl.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+    missionTimerEl.classList.toggle('is-urgent', state.timeLeft <= 8);
+  }
+  if (captureBarEl) {
+    captureBarEl.style.width = `${state.captureProgress.toFixed(0)}%`;
+  }
+  if (alignmentReadoutEl) {
+    alignmentReadoutEl.textContent = `Alignment: ${Math.round(alignment * 100)}%`;
+  }
+  if (captureReadoutEl) {
+    captureReadoutEl.textContent = `Capture: ${Math.round(state.captureProgress)}%`;
+  }
+}
+
+function showMissionResult(result) {
+  state.missionPhase = result;
+  if (!missionOverlayEl) return;
+  missionOverlayEl.classList.remove('hidden', 'is-victory', 'is-failure');
+  if (result === 'victory') {
+    missionOverlayEl.classList.add('is-victory');
+    overlayBadgeEl.textContent = 'MISSION COMPLETE';
+    overlayTitleEl.textContent = 'Silhouette Captured!';
+    overlayMessageEl.textContent = `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
+  } else {
+    missionOverlayEl.classList.add('is-failure');
+    overlayBadgeEl.textContent = 'MISSION FAILED';
+    overlayTitleEl.textContent = 'Time Expired';
+    overlayMessageEl.textContent = 'Align the beam with the Moon and sharpen the focus before the timer runs out.';
+  }
+}
+
+function restartMission() {
+  state.aperture = CONFIG.eclipse.defaultAperture;
+  state.apertureAngle = 0;
+  state.focus = 0.5;
+  state.elapsed = 0;
+  state.isPlaying = true;
+  state.missionPhase = 'playing';
+  state.timeLeft = MISSION_DURATION;
+  state.captureProgress = 0;
+  if (missionOverlayEl) {
+    missionOverlayEl.classList.add('hidden');
+  }
+  updateControlsUI();
+  updateMissionUI(0);
 }
 
 function updateAngleFromPointer(clientY) {
@@ -59,13 +121,14 @@ function bindEvents() {
   });
 
   resetBtn.addEventListener('click', () => {
-    state.aperture = CONFIG.eclipse.defaultAperture;
-    state.apertureAngle = 0;
-    state.focus = 0.5;
-    state.elapsed = 0;
-    state.isPlaying = true;
-    updateControlsUI();
+    restartMission();
   });
+
+  if (restartMissionBtn) {
+    restartMissionBtn.addEventListener('click', () => {
+      restartMission();
+    });
+  }
 
   // Mouse drag to rotate aperture direction
   canvasEl.addEventListener('pointerdown', (event) => {
@@ -134,6 +197,28 @@ function animate(timestamp) {
 
   canvasManager.clear(CONFIG.background.color);
   observatoryRenderer.render(canvasManager.ctx, canvasManager.width, canvasManager.height, state);
+
+  // Update Silhouette Capture mission progress & countdown timer
+  const alignment = observatoryRenderer.lastAlignment || 0;
+  const sharpness = observatoryRenderer.lastSharpness || 0;
+
+  if (state.missionPhase === 'playing') {
+    state.timeLeft -= delta;
+    if (alignment >= 0.72 && sharpness >= 0.55) {
+      state.captureProgress = clamp(state.captureProgress + delta * 45, 0, 100);
+    } else {
+      state.captureProgress = clamp(state.captureProgress - delta * 12, 0, 100);
+    }
+    updateMissionUI(alignment);
+
+    if (state.captureProgress >= 100) {
+      showMissionResult('victory');
+    } else if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateMissionUI(alignment);
+      showMissionResult('failure');
+    }
+  }
 
   requestAnimationFrame(animate);
 }

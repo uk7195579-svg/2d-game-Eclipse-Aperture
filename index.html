@@ -13,12 +13,35 @@
       <p class="subtitle">Observatory Tutorial Room</p>
     </header>
 
+    <aside class="mission-hud" aria-label="Mission Status">
+      <div class="mission-row">
+        <span class="mission-label">MISSION 01 · SILHOUETTE CAPTURE</span>
+        <span id="mission-timer" class="mission-timer">30.0s</span>
+      </div>
+      <div class="progress-track" aria-label="Capture Progress">
+        <div id="capture-bar" class="progress-fill"></div>
+      </div>
+      <div class="mission-meta">
+        <span id="alignment-readout">Alignment: 0%</span>
+        <span id="capture-readout">Capture: 0%</span>
+      </div>
+    </aside>
+
     <aside class="tutorial-card" aria-label="Tutorial Hints">
       <span class="tutorial-badge">CONTROLS</span>
       <p><strong>Mouse drag</strong> or <strong>A/D</strong> (←/→) to rotate the aperture beam. <strong>Scroll</strong> or <strong>W/S</strong> (↑/↓) to adjust focus.</p>
     </aside>
 
     <canvas id="eclipse-canvas" aria-label="Eclipse Aperture Canvas"></canvas>
+
+    <div id="mission-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <div class="overlay-card">
+        <span id="overlay-badge" class="tutorial-badge">MISSION COMPLETE</span>
+        <h2 id="overlay-title" class="overlay-title">Silhouette Captured!</h2>
+        <p id="overlay-message" class="overlay-message">You aligned the beam and locked a crisp lunar eclipse silhouette onto Earth.</p>
+        <button id="restart-mission-btn" class="btn" type="button">Restart Mission</button>
+      </div>
+    </div>
 
     <footer class="hud hud--bottom">
       <label class="control">
