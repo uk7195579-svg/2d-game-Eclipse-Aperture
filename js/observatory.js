@@ -719,6 +719,7 @@ export class ObservatoryRenderer {
     const obstacles = [
       { xFrac: 0.40, speed: 0.9, phase: 0, amp: 58, height: 34 },
       { xFrac: 0.48, speed: 1.25, phase: 1.8, amp: 52, height: 28 },
+      { xFrac: 0.55, speed: 1.55, phase: 3.1, amp: 46, height: 24 },
     ];
 
     ctx.save();
@@ -800,12 +801,19 @@ export class ObservatoryRenderer {
       ctx.setLineDash([]);
 
       // Inner danger detection zone
-      const innerR = lerp(16, 36, clamp(soundLevel, 0, 1));
+      const innerR = lerp(16, 36, clamp(effectiveSound, 0, 1));
       ctx.strokeStyle = alertState === 'alert' ? 'rgba(255, 70, 70, 0.95)' : ringColor;
       ctx.lineWidth = alertState === 'alert' ? 2.4 : 1.6;
       ctx.beginPath();
       ctx.ellipse(sx, walkwayY, innerR, innerR * 0.26, 0, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Core proximity zone
+      const coreR = lerp(8, 16, clamp(effectiveSound, 0, 1));
+      ctx.fillStyle = alertState === 'alert' ? 'rgba(255, 65, 65, 0.28)' : 'rgba(110, 225, 145, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(sx, walkwayY, coreR, coreR * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       // Sentry brass/obsidian body
       ctx.fillStyle = '#1d2236';
