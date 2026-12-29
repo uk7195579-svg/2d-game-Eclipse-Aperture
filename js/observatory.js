@@ -152,27 +152,57 @@ export class ObservatoryRenderer {
     ctx.arc(sunX, cy, sunR, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Umbra & Penumbra shadow cones cast by the Moon toward Earth
+    // 3. Umbra & Penumbra shadow mechanics driven by light alignment & focus
+    const beamYAtMoon = cy + Math.tan(angle) * (moonX - apertureX);
+    const beamYAtEarth = cy + Math.tan(angle) * (earthX - apertureX);
+    const moonMiss = Math.abs(beamYAtMoon - moonY);
+    const alignment = clamp(1 - moonMiss / (moonR * 3.4), 0, 1);
+    const sharpness = clamp(alignment * (0.45 + 0.55 * focus), 0, 1);
+
+    // Project the shadow center along the light direction onto Earth
+    const shadowSlope = Math.tan(angle);
+    const dxToEarth = earthX - moonX;
+    const shadowAtEarthY = moonY + shadowSlope * dxToEarth;
+    const umbraHalfEnd = lerp(moonR * 0.9, moonR * 0.42, sharpness);
+    const penumbraHalfEnd = lerp(moonR * 2.8, moonR * 1.45, sharpness);
+
     ctx.save();
-    // Penumbra (softer outer shadow)
-    ctx.fillStyle = `rgba(4, 6, 14, ${lerp(0.28, 0.42, lightPower)})`;
+    // Penumbra (soft outer shadow cone)
+    const penGrad = ctx.createLinearGradient(moonX, moonY, earthX + earthR * 0.7, shadowAtEarthY);
+    penGrad.addColorStop(0, `rgba(4, 6, 14, ${lerp(0.14, 0.36, lightPower) * (0.4 + 0.6 * alignment)})`);
+    penGrad.addColorStop(1, `rgba(4, 6, 14, ${lerp(0.05, 0.22, lightPower) * alignment})`);
+    ctx.fillStyle = penGrad;
     ctx.beginPath();
-    ctx.moveTo(moonX, moonY - moonR);
-    ctx.lineTo(earthX + earthR * 0.6, moonY - moonR * 2.1);
-    ctx.lineTo(earthX + earthR * 0.6, moonY + moonR * 2.1);
-    ctx.lineTo(moonX, moonY + moonR);
+    ctx.moveTo(moonX, moonY - moonR * 0.98);
+    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY - penumbraHalfEnd);
+    ctx.lineTo(earthX + earthR * 0.7, shadowAtEarthY + penumbraHalfEnd);
+    ctx.lineTo(moonX, moonY + moonR * 0.98);
     ctx.closePath();
     ctx.fill();
 
-    // Umbra (sharp dark inner core)
-    ctx.fillStyle = `rgba(3, 5, 12, ${lerp(0.55, 0.8, lightPower)})`;
+    // Umbra (crisp inner shadow cone — sharpest when aligned & focused)
+    ctx.fillStyle = `rgba(2, 4, 10, ${lerp(0.25, 0.88, sharpness) * lightPower})`;
     ctx.beginPath();
-    ctx.moveTo(moonX, moonY - moonR * 0.92);
-    ctx.lineTo(earthX + earthR * 0.25, moonY - moonR * 0.45);
-    ctx.lineTo(earthX + earthR * 0.25, moonY + moonR * 0.45);
-    ctx.lineTo(moonX, moonY + moonR * 0.92);
+    ctx.moveTo(moonX, moonY - moonR * 0.95);
+    ctx.lineTo(earthX + earthR * 0.45, shadowAtEarthY - umbraHalfEnd);
+    ctx.lineTo(earthX + earthR * 0.45, shadowAtEarthY + umbraHalfEnd);
+    ctx.lineTo(moonX, moonY + moonR * 0.95);
     ctx.closePath();
     ctx.fill();
+
+    // Subtle tangent guide rays for sharp silhouette alignment feedback
+    if (alignment > 0.25) {
+      ctx.strokeStyle = `rgba(255, 224, 150, ${alignment * 0.28})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(moonX, moonY - moonR);
+      ctx.lineTo(earthX + earthR * 0.4, shadowAtEarthY - umbraHalfEnd);
+      ctx.moveTo(moonX, moonY + moonR);
+      ctx.lineTo(earthX + earthR * 0.4, shadowAtEarthY + umbraHalfEnd);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.restore();
 
     // 4. Aperture Object (rotatable brass upper & lower blades framing the light slit)
@@ -252,18 +282,21 @@ export class ObservatoryRenderer {
     ctx.ellipse(earthX + earthR * 0.18, cy + earthR * 0.25, earthR * 0.26, earthR * 0.2, 0.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Umbra eclipse shadow cast onto Earth's day side
+    // Umbra/Penumbra eclipse silhouette cast onto Earth's day side
+    const spotY = lerp(shadowAtEarthY, beamYAtEarth, 0.15);
+    const spotOuterR = lerp(moonR * 1.45, moonR * 0.82, sharpness);
+    const spotInnerR = lerp(moonR * 0.35, moonR * 0.12, sharpness);
     const spot = ctx.createRadialGradient(
-      earthX - earthR * 0.35,
-      moonY,
-      moonR * 0.15,
-      earthX - earthR * 0.35,
-      moonY,
-      moonR * 1.15
+      earthX - earthR * 0.36,
+      spotY,
+      spotInnerR,
+      earthX - earthR * 0.36,
+      spotY,
+      spotOuterR
     );
-    spot.addColorStop(0, 'rgba(3, 5, 12, 0.85)');
-    spot.addColorStop(0.6, 'rgba(3, 5, 12, 0.35)');
-    spot.addColorStop(1, 'rgba(3, 5, 12, 0)');
+    spot.addColorStop(0, `rgba(2, 4, 10, ${lerp(0.35, 0.95, sharpness)})`);
+    spot.addColorStop(lerp(0.45, 0.72, sharpness), `rgba(2, 4, 10, ${lerp(0.18, 0.65, sharpness)})`);
+    spot.addColorStop(1, 'rgba(2, 4, 10, 0)');
     ctx.fillStyle = spot;
     ctx.fillRect(earthX - earthR, cy - earthR, earthR * 2, earthR * 2);
     ctx.restore();
