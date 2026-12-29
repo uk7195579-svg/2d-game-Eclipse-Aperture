@@ -67,6 +67,14 @@ const LEVELS = {
     captureRate: 38,
     failOnAlert: true,
   },
+  3: {
+    label: 'MISSION 03 · TRIPLE ECLIPSE',
+    duration: 45,
+    minAlignment: 0.84,
+    minSharpness: 0.66,
+    captureRate: 32,
+    failOnAlert: true,
+  },
 };
 
 const state = {
@@ -146,15 +154,25 @@ function showMissionResult(result, reason = 'time') {
   if (!missionOverlayEl) return;
   missionOverlayEl.classList.remove('hidden', 'is-victory', 'is-failure');
   if (nextLevelBtn) {
-    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level === 1));
+    nextLevelBtn.classList.toggle('hidden', !(result === 'victory' && state.level < 3));
+    if (state.level === 2) {
+      nextLevelBtn.textContent = 'Start Level 3';
+    } else {
+      nextLevelBtn.textContent = 'Next Level';
+    }
   }
   if (result === 'victory') {
     missionOverlayEl.classList.add('is-victory');
-    overlayBadgeEl.textContent = state.level === 2 ? 'LEVEL 2 COMPLETE' : 'MISSION COMPLETE';
-    overlayTitleEl.textContent = state.level === 2 ? 'Observatory Mastered!' : 'Silhouette Captured!';
+    overlayBadgeEl.textContent = state.level === 3 ? 'ALL MISSIONS COMPLETE' : `LEVEL ${state.level} COMPLETE`;
+    overlayTitleEl.textContent =
+      state.level === 3
+        ? 'Master of Eclipse Aperture!'
+        : state.level === 2
+        ? 'Observatory Mastered!'
+        : 'Silhouette Captured!';
     overlayMessageEl.textContent =
-      state.level === 2
-        ? `You captured the silhouette silently with ${state.timeLeft.toFixed(1)}s remaining.`
+      state.level === 3
+        ? `You solved the triple-aperture shadow puzzle silently with ${state.timeLeft.toFixed(1)}s left!`
         : `You locked a crisp lunar eclipse silhouette with ${state.timeLeft.toFixed(1)}s remaining.`;
   } else {
     missionOverlayEl.classList.add('is-failure');
@@ -276,7 +294,7 @@ function bindEvents() {
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener('click', () => {
-      restartMission(2);
+      restartMission(Math.min(state.level + 1, 3));
     });
   }
 
