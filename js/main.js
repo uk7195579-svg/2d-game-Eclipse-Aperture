@@ -14,6 +14,7 @@ const nextLevelBtn = document.getElementById('next-level-btn');
 const captureBarEl = document.getElementById('capture-bar');
 const alignmentReadoutEl = document.getElementById('alignment-readout');
 const captureReadoutEl = document.getElementById('capture-readout');
+const sunlightReadoutEl = document.getElementById('sunlight-readout');
 const noiseBarEl = document.getElementById('noise-bar');
 const noiseStatusEl = document.getElementById('noise-status');
 const stealthWarningEl = document.getElementById('stealth-warning');
@@ -127,6 +128,11 @@ function updateMissionUI(alignment = 0) {
   }
   if (captureReadoutEl) {
     captureReadoutEl.textContent = `Capture: ${Math.round(state.captureProgress)}%`;
+  }
+  if (sunlightReadoutEl) {
+    const pct = Math.round((state.sunFade ?? 1) * 100);
+    sunlightReadoutEl.textContent = `Sunlight: ${pct}%`;
+    sunlightReadoutEl.style.color = pct <= 30 ? '#ff6b6b' : pct <= 55 ? '#ffb347' : '';
   }
   if (noiseBarEl) {
     noiseBarEl.style.width = `${Math.round(state.soundLevel * 100)}%`;
