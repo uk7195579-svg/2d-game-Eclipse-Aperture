@@ -25,7 +25,18 @@
         <span id="alignment-readout">Alignment: 0%</span>
         <span id="capture-readout">Capture: 0%</span>
       </div>
+      <div class="mission-row noise-row">
+        <span class="noise-label">NOISE LEVEL</span>
+        <span id="noise-status" class="noise-status is-safe">SAFE</span>
+      </div>
+      <div class="progress-track" aria-label="Noise Level">
+        <div id="noise-bar" class="progress-fill noise-fill"></div>
+      </div>
     </aside>
+
+    <div id="stealth-warning" class="stealth-warning hidden" role="status">
+      ⚠ Noise too high — Hold <strong>Shift</strong> for safe silent movement
+    </div>
 
     <aside class="tutorial-card" aria-label="Tutorial Hints">
       <span class="tutorial-badge">CONTROLS</span>

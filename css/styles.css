@@ -273,3 +273,56 @@ body {
   color: #111;
   background: var(--accent-color);
 }
+
+.noise-row {
+  margin-top: 10px;
+  margin-bottom: 5px;
+}
+
+.noise-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted-color);
+}
+
+.noise-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.noise-status.is-safe {
+  color: #7ae582;
+}
+
+.noise-status.is-caution {
+  color: #ffb347;
+}
+
+.noise-status.is-alert {
+  color: #ff6b6b;
+}
+
+.noise-fill {
+  background: linear-gradient(90deg, #7ae582, #ffb347, #ff6b6b);
+}
+
+.stealth-warning {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  color: #ffd6d6;
+  background: rgba(145, 24, 24, 0.85);
+  border: 1px solid rgba(255, 110, 110, 0.6);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  z-index: 20;
+}
+
+.stealth-warning.hidden {
+  display: none;
+}

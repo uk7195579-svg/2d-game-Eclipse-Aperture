@@ -12,6 +12,9 @@ const missionTimerEl = document.getElementById('mission-timer');
 const captureBarEl = document.getElementById('capture-bar');
 const alignmentReadoutEl = document.getElementById('alignment-readout');
 const captureReadoutEl = document.getElementById('capture-readout');
+const noiseBarEl = document.getElementById('noise-bar');
+const noiseStatusEl = document.getElementById('noise-status');
+const stealthWarningEl = document.getElementById('stealth-warning');
 const missionOverlayEl = document.getElementById('mission-overlay');
 const overlayBadgeEl = document.getElementById('overlay-badge');
 const overlayTitleEl = document.getElementById('overlay-title');
@@ -77,6 +80,25 @@ function updateMissionUI(alignment = 0) {
   }
   if (captureReadoutEl) {
     captureReadoutEl.textContent = `Capture: ${Math.round(state.captureProgress)}%`;
+  }
+  if (noiseBarEl) {
+    noiseBarEl.style.width = `${Math.round(state.soundLevel * 100)}%`;
+  }
+  if (noiseStatusEl) {
+    noiseStatusEl.classList.remove('is-safe', 'is-caution', 'is-alert');
+    if (state.soundLevel > 0.65) {
+      noiseStatusEl.textContent = 'ALERT!';
+      noiseStatusEl.classList.add('is-alert');
+    } else if (state.soundLevel > 0.28) {
+      noiseStatusEl.textContent = 'CAUTION';
+      noiseStatusEl.classList.add('is-caution');
+    } else {
+      noiseStatusEl.textContent = 'SAFE';
+      noiseStatusEl.classList.add('is-safe');
+    }
+  }
+  if (stealthWarningEl) {
+    stealthWarningEl.classList.toggle('hidden', state.soundLevel <= 0.65);
   }
 }
 
@@ -219,9 +241,12 @@ function animate(timestamp) {
   state.lastTimestamp = timestamp;
 
   // Apply continuous keyboard rotation & focus adjustments to the active aperture
+  // Holding Shift enables safe silent movement (slower speed, far less noise)
   const active = getActiveAperture();
-  const rotateSpeed = 1.1;
-  const focusSpeed = 0.7;
+  const isSilent = keysPressed.has('shift');
+  const speedScale = isSilent ? 0.42 : 1;
+  const rotateSpeed = 1.1 * speedScale;
+  const focusSpeed = 0.7 * speedScale;
   let madeNoise = false;
   if (keysPressed.has('arrowup') || keysPressed.has('w')) {
     active.focus = clamp(active.focus + focusSpeed * delta, 0, 1);
@@ -246,9 +271,10 @@ function animate(timestamp) {
     madeNoise = true;
   }
 
-  // Update sound level for patrolling sentries (spikes on input/drag, decays when quiet)
+  // Update sound level for patrolling sentries (spikes on input/drag, lower in Shift silent mode)
   if (madeNoise || isDragging) {
-    state.soundLevel = clamp(state.soundLevel + delta * 1.45, 0, 1);
+    const noiseRate = isSilent ? 0.35 : 1.45;
+    state.soundLevel = clamp(state.soundLevel + delta * noiseRate, 0, 1);
   } else {
     state.soundLevel = clamp(state.soundLevel - delta * 0.55, 0, 1);
   }
