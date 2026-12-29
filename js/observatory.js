@@ -51,6 +51,7 @@ export class ObservatoryRenderer {
     this._drawSolarRays(ctx, width, height, lightPower, t);
     this._drawBalconies(ctx, width, height, lightPower);
     this._drawAperturePlatform(ctx, width, height, lightPower, t);
+    this._drawObstacles(ctx, width, height, t, lightPower);
     this._drawSentries(ctx, width, height, lightPower, t, state.soundLevel || 0);
     this._drawTelescope(ctx, width, height);
     this._drawAstrolabe(ctx, width, height, t, lightPower);
@@ -653,6 +654,30 @@ export class ObservatoryRenderer {
     ctx.restore();
   }
 
+  _drawObstacles(ctx, w, h, t, lightPower) {
+    const cy = h * 0.37;
+    const scale = clamp(Math.min(w, h) / 720, 0.55, 1.35);
+    const obstacles = [
+      { xFrac: 0.40, speed: 0.9, phase: 0, amp: 58, height: 34 },
+      { xFrac: 0.48, speed: 1.25, phase: 1.8, amp: 52, height: 28 },
+    ];
+
+    ctx.save();
+    for (const obs of obstacles) {
+      const ox = w * obs.xFrac;
+      const oy = cy + Math.sin(t * obs.speed + obs.phase) * obs.amp * scale;
+      const ow = 8 * scale;
+      const oh = obs.height * scale;
+
+      ctx.fillStyle = '#24293d';
+      ctx.fillRect(ox - ow / 2, oy - oh / 2, ow, oh);
+      ctx.strokeStyle = `rgba(255, 180, 75, ${lerp(0.45, 0.85, lightPower)})`;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(ox - ow / 2, oy - oh / 2, ow, oh);
+    }
+    ctx.restore();
+  }
+
   _drawSentries(ctx, w, h, lightPower, t, soundLevel = 0) {
     const walkwayY = h * 0.79;
     const routeLeft = w * 0.22;
@@ -678,10 +703,11 @@ export class ObservatoryRenderer {
       ctx.fill();
     }
 
-    // 2. Two patrolling sentries with sound-sensitive detection rings
+    // 2. Three patrolling sentries with advanced speeds and dual detection zones
     const sentries = [
       { id: 'S1', phase: 0, speed: 0.42 },
       { id: 'S2', phase: Math.PI, speed: 0.34 },
+      { id: 'S3', phase: Math.PI * 0.5, speed: 0.58 },
     ];
 
     for (const s of sentries) {
@@ -690,17 +716,27 @@ export class ObservatoryRenderer {
       const alertState = soundLevel > 0.65 ? 'alert' : soundLevel > 0.28 ? 'hearing' : 'calm';
       const ringColor =
         alertState === 'alert'
-          ? 'rgba(255, 85, 85, 0.75)'
+          ? 'rgba(255, 85, 85, 0.78)'
           : alertState === 'hearing'
           ? 'rgba(255, 196, 70, 0.62)'
           : 'rgba(110, 225, 145, 0.38)';
 
-      // Acoustic detection ring (expands with soundLevel)
-      const ringR = lerp(24, 62, clamp(soundLevel, 0, 1));
+      // Outer acoustic warning zone (expands with soundLevel)
+      const outerR = lerp(30, 72, clamp(soundLevel, 0, 1));
       ctx.strokeStyle = ringColor;
-      ctx.lineWidth = alertState === 'alert' ? 2.5 : 1.5;
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.ellipse(sx, walkwayY, ringR, ringR * 0.26, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, walkwayY, outerR, outerR * 0.26, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Inner danger detection zone
+      const innerR = lerp(16, 36, clamp(soundLevel, 0, 1));
+      ctx.strokeStyle = alertState === 'alert' ? 'rgba(255, 70, 70, 0.95)' : ringColor;
+      ctx.lineWidth = alertState === 'alert' ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.ellipse(sx, walkwayY, innerR, innerR * 0.26, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       // Sentry brass/obsidian body
