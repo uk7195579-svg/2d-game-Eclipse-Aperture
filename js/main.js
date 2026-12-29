@@ -25,6 +25,16 @@ const restartMissionBtn = document.getElementById('restart-mission-btn');
 const selectA1Btn = document.getElementById('select-a1');
 const selectA2Btn = document.getElementById('select-a2');
 const selectA3Btn = document.getElementById('select-a3');
+const rotSliders = [
+  document.getElementById('rot-a1'),
+  document.getElementById('rot-a2'),
+  document.getElementById('rot-a3'),
+];
+const focSliders = [
+  document.getElementById('foc-a1'),
+  document.getElementById('foc-a2'),
+  document.getElementById('foc-a3'),
+];
 
 const canvasManager = new CanvasManager(canvasEl);
 const observatoryRenderer = new ObservatoryRenderer(CONFIG);
@@ -90,6 +100,10 @@ function updateControlsUI() {
   if (selectA1Btn) selectA1Btn.classList.toggle('is-active', state.activeApertureIndex === 0);
   if (selectA2Btn) selectA2Btn.classList.toggle('is-active', state.activeApertureIndex === 1);
   if (selectA3Btn) selectA3Btn.classList.toggle('is-active', state.activeApertureIndex === 2);
+  state.apertures.forEach((ap, idx) => {
+    if (rotSliders[idx]) rotSliders[idx].value = ap.angle.toFixed(2);
+    if (focSliders[idx]) focSliders[idx].value = ap.focus.toFixed(2);
+  });
 }
 
 function updateMissionUI(alignment = 0) {
@@ -207,6 +221,26 @@ function bindEvents() {
       updateControlsUI();
     });
   }
+
+  // Separate rotation & focus sliders for each aperture (A1, A2, A3)
+  state.apertures.forEach((_, idx) => {
+    if (rotSliders[idx]) {
+      rotSliders[idx].addEventListener('input', (event) => {
+        state.activeApertureIndex = idx;
+        state.apertures[idx].angle = parseFloat(event.target.value);
+        state.apertureAngle = state.apertures[idx].angle;
+        updateControlsUI();
+      });
+    }
+    if (focSliders[idx]) {
+      focSliders[idx].addEventListener('input', (event) => {
+        state.activeApertureIndex = idx;
+        state.apertures[idx].focus = parseFloat(event.target.value);
+        state.focus = state.apertures[idx].focus;
+        updateControlsUI();
+      });
+    }
+  });
 
   apertureSlider.addEventListener('input', (event) => {
     const val = parseFloat(event.target.value);

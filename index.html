@@ -57,22 +57,33 @@
       </div>
     </div>
 
-    <footer class="hud hud--bottom">
-      <div class="aperture-tabs" role="group" aria-label="Select Aperture">
-        <button id="select-a1" class="tab-btn is-active" type="button">A1</button>
-        <button id="select-a2" class="tab-btn" type="button">A2</button>
-        <button id="select-a3" class="tab-btn" type="button">A3</button>
+    <footer class="hud hud--bottom hud--multi">
+      <div class="multi-controls" aria-label="Independent Aperture Controls">
+        <div class="ap-card">
+          <button id="select-a1" class="tab-btn is-active" type="button">A1</button>
+          <label class="mini-ctrl"><span>Rot</span><input id="rot-a1" type="range" min="-0.55" max="0.55" step="0.01" value="0" /></label>
+          <label class="mini-ctrl"><span>Foc</span><input id="foc-a1" type="range" min="0" max="1" step="0.01" value="0.55" /></label>
+        </div>
+        <div class="ap-card">
+          <button id="select-a2" class="tab-btn" type="button">A2</button>
+          <label class="mini-ctrl"><span>Rot</span><input id="rot-a2" type="range" min="-0.55" max="0.55" step="0.01" value="0" /></label>
+          <label class="mini-ctrl"><span>Foc</span><input id="foc-a2" type="range" min="0" max="1" step="0.01" value="0.62" /></label>
+        </div>
+        <div class="ap-card">
+          <button id="select-a3" class="tab-btn" type="button">A3</button>
+          <label class="mini-ctrl"><span>Rot</span><input id="rot-a3" type="range" min="-0.55" max="0.55" step="0.01" value="0" /></label>
+          <label class="mini-ctrl"><span>Foc</span><input id="foc-a3" type="range" min="0" max="1" step="0.01" value="0.70" /></label>
+        </div>
       </div>
-      <label class="control">
-        <span>Aperture</span>
-        <input id="aperture-slider" type="range" min="0" max="1" step="0.01" value="0.45" />
-      </label>
-      <label class="control">
-        <span>Focus</span>
-        <input id="focus-slider" type="range" min="0" max="1" step="0.01" value="0.55" />
-      </label>
-      <button id="toggle-play" class="btn" type="button">Pause</button>
-      <button id="reset-btn" class="btn btn--secondary" type="button">Reset</button>
+      <div class="global-controls">
+        <label class="control">
+          <span>Slit</span>
+          <input id="aperture-slider" type="range" min="0" max="1" step="0.01" value="0.48" />
+        </label>
+        <input id="focus-slider" type="range" min="0" max="1" step="0.01" value="0.55" hidden />
+        <button id="toggle-play" class="btn" type="button">Pause</button>
+        <button id="reset-btn" class="btn btn--secondary" type="button">Reset</button>
+      </div>
     </footer>
   </main>
 

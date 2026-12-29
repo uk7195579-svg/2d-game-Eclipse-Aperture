@@ -326,3 +326,48 @@ body {
 .stealth-warning.hidden {
   display: none;
 }
+
+.hud--multi {
+  border-radius: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: min(96vw, 860px);
+}
+
+.multi-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ap-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.mini-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: var(--muted-color);
+}
+
+.mini-ctrl input[type="range"] {
+  width: 62px;
+  accent-color: var(--accent-color);
+  cursor: pointer;
+}
+
+.global-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
